@@ -266,6 +266,9 @@ function minimizePlayer() {
 let appQuitting = false;
 app.on('before-quit', () => { appQuitting = true; });
 function closePlayer() { if (TRAY.tray && tray) hideToTray(); else quitApp(); }
+// Quit; if something still holds Soranix open a few seconds later, end it anyway, so it never
+// stays in Task Manager (or keeps playing) after being closed.
+function quitApp() { app.quit(); setTimeout(() => app.exit(0), 3000); }
 function hideToTray() {
   if (win && !win.isDestroyed()) { layerOn(false); win.hide(); }
   if (host && !host.isDestroyed()) { host.setSkipTaskbar(true); host.hide(); }
@@ -877,9 +880,6 @@ app.whenReady().then(async () => {
   app.on('before-quit', trayDrop);
 
   ipcMain.on('app-cmd', (_e, cmd) => { if (cmd === 'minimize') minimizePlayer(); else if (cmd === 'close') closePlayer(); else if (cmd === 'quit') quitApp(); });
-  // Quit; if something still holds Soranix open a few seconds later, end it anyway, so it never
-  // stays in Task Manager (or keeps playing) after being closed.
-  function quitApp() { app.quit(); setTimeout(() => app.exit(0), 3000); }
 
   // ---------------------------------------------------------------- YouTube Music (test)
   // When YouTube Music is picked, a hidden window runs music.youtube.com and plays the music;
