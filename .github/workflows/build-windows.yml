@@ -1,12 +1,19 @@
 name: Build Windows MSI
 
 # Run it from the Actions tab (Run workflow). The MSI and its .sha256 appear under the run's
-# "Artifacts". Nothing is published: releases still come from publish.ps1.
+# "Artifacts". Nothing is published unless "release" is ticked: then the MSI and its .sha256 become
+# the GitHub release v<version> that installed copies update from (raise the version in package.json
+# and push first; afterwards run Build Mac & Linux with "release" ticked to add its packages).
 # Spotify playback needs the castLabs VMP signature: add the repository secrets EVS_ACCOUNT_NAME
 # and EVS_PASSWD (the same ones the Mac build uses). Without them the artifact is
 # Soranix-Windows-unsigned and Spotify won't play in it.
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: Also publish the GitHub Release v<version> (signed builds of a new version only)
+        type: boolean
+        default: false
 
 jobs:
   msi:
@@ -23,6 +30,17 @@ jobs:
       EVS_NO_ASK: "1"
     steps:
       - uses: actions/checkout@v7
+
+      - name: Can this version be released?
+        if: inputs.release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if [ "$SORANIX_UNSIGNED" = "1" ]; then echo "::error::No EVS_ACCOUNT_NAME secret: an unsigned build can't be released (Spotify would not play)"; exit 1; fi
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then echo "::error::Releases are made from main"; exit 1; fi
+          if gh release view "v$V" > /dev/null 2>&1; then echo "::error::v$V is already released: raise the version in package.json first"; exit 1; fi
 
       - uses: actions/setup-node@v7
         with:
@@ -86,3 +104,28 @@ jobs:
       - uses: actions/attest@v4
         with:
           subject-path: dist/Soranix-*.msi
+
+  # a job of its own, so only this step may write to the repository
+  release:
+    needs: msi
+    if: inputs.release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: Soranix-Windows
+          path: out
+
+      # notes.md is used when it names this version (so the last release's notes are never reused)
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(node -p "require('./package.json').version")
+          (cd out && sha256sum -c "Soranix-$V.msi.sha256")
+          if grep -qF "$V" notes.md; then NOTES=(--notes-file notes.md); else echo "::warning::notes.md doesn't name $V: GitHub's own notes are used"; NOTES=(--generate-notes); fi
+          gh release create "v$V" "out/Soranix-$V.msi" "out/Soranix-$V.msi.sha256" --target "$GITHUB_SHA" --latest --title "Soranix $V" "${NOTES[@]}"
