@@ -18,6 +18,25 @@ if (!window.__sx) window.__sx = (() => {
   };
   const pageType = run => run?.navigationEndpoint?.browseEndpoint?.browseEndpointContextSupportedConfigs?.browseEndpointContextMusicConfig?.pageType || '';
 
+  // A browse page and the pages after it: YouTube Music sends Liked music, a playlist (100 songs a
+  // page) and your playlist list (about 25 a page) in pieces, each with the token for the next one
+  async function browseAll(id, take, max) {
+    let j = await call('browse', { browseId: id });
+    const out = take(j), seen = new Set();
+    let tok = nextTok(j);
+    while (tok && !seen.has(tok) && out.length < max) {
+      seen.add(tok);
+      j = await call('browse', { continuation: tok });
+      const add = take(j);
+      if (!add.length) break;
+      out.push(...add);
+      tok = nextTok(j);
+    }
+    return out.slice(0, max);
+  }
+  // (the list's own "load more" item first: a playlist page also carries another token, for its
+  //  suggestions underneath)
+  const nextTok = j => walk(j, 'continuationItemRenderer')[0]?.continuationEndpoint?.continuationCommand?.token || walk(j, 'nextContinuationData')[0]?.continuation || null;
   async function call(endpoint, body) {
     const cfg = window.ytcfg;
     if (!cfg?.get) throw new Error('YouTube Music is still loading');
@@ -278,7 +297,7 @@ if (!window.__sx) window.__sx = (() => {
       const h = walk(await call('account/account_menu', {}), 'activeAccountHeaderRenderer')[0];
       return h ? { name: txt(h.accountName), handle: txt(h.channelHandle) } : null;
     },
-    async liked() { return songs(await call('browse', { browseId: 'VLLM' })); },
+    async liked() { return browseAll('VLLM', songs, 5000); },
     // an album or playlist from a link: its name and who made it, with its songs (one request)
     async page(id) {
       const j = await call('browse', { browseId: String(id) });
@@ -296,15 +315,14 @@ if (!window.__sx) window.__sx = (() => {
         dur: toMs(txt(p.lengthText)), img: thumbs[0]?.url || '', imgLarge: big(thumbs.at(-1)?.url) };
     },
     async playlists() {
-      const j = await call('browse', { browseId: 'FEmusic_liked_playlists' });
-      return walk(j, 'musicTwoRowItemRenderer').map(r => {
+      return browseAll('FEmusic_liked_playlists', j => walk(j, 'musicTwoRowItemRenderer').map(r => {
         const id = r.navigationEndpoint?.browseEndpoint?.browseId || '';
         if (!id.startsWith('VL')) return null;
         const t = r.thumbnailRenderer?.musicThumbnailRenderer?.thumbnail?.thumbnails || [];
         return { id: id.slice(2), name: txt(r.title), sub: txt(r.subtitle), img: t[0]?.url || '' };
-      }).filter(p => p && p.id !== 'LM' && p.id !== 'SE');
+      }).filter(p => p && p.id !== 'LM' && p.id !== 'SE'), 1000);
     },
-    async playlist(id) { return songs(await call('browse', { browseId: 'VL' + String(id) })); },
+    async playlist(id) { return browseAll('VL' + String(id), songs, 5000); },
     // Liked music and your playlists: the same requests the website's own buttons send
     async like(ids) { for (const id of ids || []) await call('like/like', { target: { videoId: String(id) } }); return true; },
     async unlike(ids) { for (const id of ids || []) await call('like/removelike', { target: { videoId: String(id) } }); return true; },
