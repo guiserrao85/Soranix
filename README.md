@@ -127,7 +127,7 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - **Options menu**: the **O** on the player's left edge opens the main settings, skins, time elapsed / remaining, always on top, double size, repeat and shuffle. The O A I D V letters light up while they're on.
 - **Resume where you left off** (Settings): after a restart, press Play and the last song picks up where it stopped.
 - **Sound output** (Settings): play on any speakers or headphones, not just Windows' default.
-- **Startup sound** (Settings): pick any sound file of your own and Soranix plays it once each time it starts, at your volume and on your sound output. No sound comes with Soranix.
+- **Startup sound** (Settings): pick any sound file of your own and Soranix plays it once each time it starts, at your volume and on your sound output, like the intro classic players greeted you with. No sound comes with Soranix. Want the classic Winamp llama intro? It's `demo.mp3` ("Llama Whippin' Intro" by DJ Mike Llama), which came in the program folder of every classic Winamp install; [notpeter/winamp-demo](https://github.com/notpeter/winamp-demo) lists its versions.
 - **Song popup** (Settings): a small note with the cover in the corner of the screen when a new song starts.
 - **Song on the taskbar button** (Settings): the song's name and progress on Soranix's taskbar button.
 
