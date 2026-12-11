@@ -589,6 +589,31 @@ app.whenReady().then(async () => {
     for (const f of eqFrames()) if (EQ_WHERE.test(f.url)) f.executeJavaScript(`window.__sxEq?.setSink(${JSON.stringify(sinkWant)})`).catch(() => {});
     return true;
   });
+  // Settings > Startup sound: a sound file you pick, copied into Soranix's settings folder (so it
+  // still plays if the original moves) and played once when Soranix starts. None comes with Soranix.
+  const START_SOUND = path.join(app.getPath('userData'), 'startup-sound');
+  const SOUND_TYPES = { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', oga: 'audio/ogg', opus: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac', flac: 'audio/flac' };
+  ipcMain.handle('startup-sound', async (_e, fn) => {
+    const meta = () => { try { return JSON.parse(fs.readFileSync(START_SOUND + '.json', 'utf8')); } catch { return null; } };
+    if (fn === 'pick') {
+      const r = await dialog.showOpenDialog(win, { title: 'Pick a startup sound', properties: ['openFile'],
+        filters: [{ name: 'Sound files', extensions: Object.keys(SOUND_TYPES) }] });
+      if (r.canceled || !r.filePaths.length) return null;
+      const src = r.filePaths[0], ext = path.extname(src).slice(1).toLowerCase();
+      if (!SOUND_TYPES[ext]) throw new Error('not a sound file Soranix can play');
+      if (fs.statSync(src).size > 20 * 1048576) throw new Error('that file is over 20 MB: pick a short sound');
+      fs.copyFileSync(src, START_SOUND);
+      const m = { name: path.basename(src), mime: SOUND_TYPES[ext] };
+      fs.writeFileSync(START_SOUND + '.json', JSON.stringify(m));
+      return m;
+    }
+    if (fn === 'clear') { for (const f of [START_SOUND, START_SOUND + '.json']) fs.rmSync(f, { force: true }); return true; }
+    if (fn === 'get') {
+      const m = meta(); if (!m) return null;
+      try { return { name: m.name, mime: m.mime, data: fs.readFileSync(START_SOUND) }; } catch { return null; }
+    }
+    throw new Error('unknown startup sound call');
+  });
   const eqFrames = () => [win, ytm].filter(w => w && !w.isDestroyed()).flatMap(w => w.webContents.mainFrame.framesInSubtree);
   const eqWatch = wc => wc.on('did-frame-finish-load', (_e, _isMain, pid, rid) => { try { eqInto(webFrameMain.fromId(pid, rid)); } catch {} });
   eqWatch(win.webContents);
