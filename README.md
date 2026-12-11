@@ -309,7 +309,7 @@ Saved copies take very little space (well under 1 MB for a typical library). Any
 
 ## Building from source
 
-Needs Node.js, plus a [castLabs EVS](https://github.com/castlabs/electron-releases/wiki/EVS) account to VMP-sign the app (Spotify's DRM refuses to play in unsigned builds).
+Needs Node.js, plus a free [castLabs EVS](https://github.com/castlabs/electron-releases/wiki/EVS) account to VMP-sign the app (Spotify's DRM refuses to play in unsigned builds). **[docs/SIGNING.md](docs/SIGNING.md)** explains how to make the account and sign on Windows, Mac and GitHub Actions.
 
 ```powershell
 npm install
@@ -326,7 +326,16 @@ powershell -ExecutionPolicy Bypass -File installer\build-msi.ps1   # dist\Sorani
 
 ```bash
 npm ci
-npx electron-builder@26.18.0 --mac     # or --linux; files land in dist/
+npx electron-builder@26.18.0 --linux   # files land in dist/
+# Mac, signed for Spotify with your castLabs login (see docs/SIGNING.md); run it in a Terminal window
+VMP_SIGN=1 PYTHON=~/.evs/bin/python npx electron-builder@26.18.0 --mac --publish never
+```
+
+A local Mac build also needs the voice-chat helper built once (the workflow does this itself):
+
+```bash
+for a in arm64 x86_64; do swiftc -O -target $a-apple-macos14.4 helpers/voice.swift -o voice-$a; done
+lipo -create voice-arm64 voice-x86_64 -output helpers/voice-mac && rm voice-arm64 voice-x86_64
 ```
 
 **Project layout**
@@ -349,7 +358,7 @@ npx electron-builder@26.18.0 --mac     # or --linux; files land in dist/
 | `skin.js` | Classic Winamp skins (.wsz): reads them and dresses every window |
 | `helpers/clip.cs` | The small Windows helper that notices copied music links |
 | `installer/` | WiX installer definition and build script |
-| `electron-builder.yml`, `scripts/vmp-sign.js` | Mac and Linux packaging, and castLabs signing for Mac |
+| `electron-builder.yml`, `scripts/vmp-sign.js` | Mac and Linux packaging, and castLabs signing for Mac ([docs/SIGNING.md](docs/SIGNING.md)) |
 | `.github/workflows/build-mac-linux.yml` | The GitHub Actions build for Mac and Linux |
 | `mac-linux.js`, `helpers/voice.swift` | Mac and Linux versions of what the Windows helpers do |
 | `scripts/smoke-test.js`, `scripts/feature-test.js` | Start the Mac and Linux builds on GitHub and try their features |
