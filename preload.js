@@ -42,6 +42,8 @@ contextBridge.exposeInMainWorld('desktop', {
   scapi: (fn, args) => ipcRenderer.invoke('scapi', fn, args || []),
   // Navidrome / Subsonic server (navidrome-main.js)
   ndapi: (fn, args) => ipcRenderer.invoke('ndapi', fn, args || []),
+  // Plex Media Server (plex-main.js)
+  pxapi: (fn, args) => ipcRenderer.invoke('pxapi', fn, args || []),
   // Discord: the "Listening to ..." activity (app id of the service, and what to show; none = off)
   discord: (appId, activity) => ipcRenderer.invoke('discord', appId || '', activity || null),
   // Last.fm scrobbling: sign-in (start / finish), now playing and scrobbles, signed in main
