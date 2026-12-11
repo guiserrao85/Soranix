@@ -266,9 +266,9 @@ function register(ipcMain, app) {
       const l = load(), s = sec();
       const defs = [
         ['recentAlbums', 'Recently added albums', `/library/sections/${s}/recentlyAdded?type=9&X-Plex-Container-Start=0&X-Plex-Container-Size=${HOME_PAGE}`, 'album'],
-        ['recentTracks', 'Recently played', `/library/sections/${s}/all?type=10&sort=lastViewedAt:desc&viewCount%3E%3D1&X-Plex-Container-Start=0&X-Plex-Container-Size=${HOME_PAGE}`, 'track'],
-        ['frequentTracks', 'Most played', `/library/sections/${s}/all?type=10&sort=viewCount:desc&viewCount%3E%3D1&X-Plex-Container-Start=0&X-Plex-Container-Size=${HOME_PAGE}`, 'track'],
-        ['topAlbums', 'Top rated albums', `/library/sections/${s}/all?type=9&userRating%3E%3D8&X-Plex-Container-Start=0&X-Plex-Container-Size=${HOME_PAGE}`, 'album'],
+        ['recentTracks', 'Recently played', `/library/sections/${s}/all?type=10&sort=lastViewedAt:desc&viewCount%3E=1&X-Plex-Container-Start=0&X-Plex-Container-Size=${HOME_PAGE}`, 'track'],
+        ['frequentTracks', 'Most played', `/library/sections/${s}/all?type=10&sort=viewCount:desc&viewCount%3E=1&X-Plex-Container-Start=0&X-Plex-Container-Size=${HOME_PAGE}`, 'track'],
+        ['topAlbums', 'Top rated albums', `/library/sections/${s}/all?type=9&userRating%3E=8&X-Plex-Container-Start=0&X-Plex-Container-Size=${HOME_PAGE}`, 'album'],
         ['randomAlbums', 'Random albums', `/library/sections/${s}/all?type=9&sort=random&X-Plex-Container-Start=0&X-Plex-Container-Size=${HOME_PAGE}`, 'album'],
       ];
       const shelves = await Promise.all(defs.map(async ([id, title, pathUrl, kind]) => {
@@ -289,9 +289,9 @@ function register(ipcMain, app) {
       const off = Number(at) || 0, l = load(), s = sec();
       const map = {
         recentAlbums: [`/library/sections/${s}/recentlyAdded?type=9`, 'album'],
-        recentTracks: [`/library/sections/${s}/all?type=10&sort=lastViewedAt:desc&viewCount%3E%3D1`, 'track'],
-        frequentTracks: [`/library/sections/${s}/all?type=10&sort=viewCount:desc&viewCount%3E%3D1`, 'track'],
-        topAlbums: [`/library/sections/${s}/all?type=9&userRating%3E%3D8`, 'album'],
+        recentTracks: [`/library/sections/${s}/all?type=10&sort=lastViewedAt:desc&viewCount%3E=1`, 'track'],
+        frequentTracks: [`/library/sections/${s}/all?type=10&sort=viewCount:desc&viewCount%3E=1`, 'track'],
+        topAlbums: [`/library/sections/${s}/all?type=9&userRating%3E=8`, 'album'],
         randomAlbums: [`/library/sections/${s}/all?type=9&sort=random`, 'album'],
       };
       const entry = map[type];
@@ -325,7 +325,7 @@ function register(ipcMain, app) {
     },
 
     async liked() {
-      const j = await call(`/library/sections/${sec()}/all?type=10&userRating%3E%3D8`);
+      const j = await call(`/library/sections/${sec()}/all?type=10&userRating%3E=8`);
       return songs(j.MediaContainer?.Metadata);
     },
 
@@ -338,8 +338,8 @@ function register(ipcMain, app) {
     async starredMore() {
       const l = load(), s = sec();
       const [al, ar] = await Promise.all([
-        call(`/library/sections/${s}/all?type=9&userRating%3E%3D8`).catch(() => ({})),
-        call(`/library/sections/${s}/all?type=8&userRating%3E%3D8`).catch(() => ({})),
+        call(`/library/sections/${s}/all?type=9&userRating%3E=8`).catch(() => ({})),
+        call(`/library/sections/${s}/all?type=8&userRating%3E=8`).catch(() => ({})),
       ]);
       return {
         albums: (al.MediaContainer?.Metadata || []).map(a => album(a, l)).filter(Boolean),
@@ -367,13 +367,20 @@ function register(ipcMain, app) {
       if (!name) throw new Error('give the playlist a name');
       const l = load();
       const mid = await machineId(l);
-      const list = (ids || []).map(String);
-      const uri = list.length ? `server://${mid}/com.plexapp.plugins.library/library/metadata/${list.join(',')}` : '';
-      const q = new URLSearchParams({ type: 'audio', title: name, smart: '0' });
-      if (uri) q.set('uri', uri);
+      const list = (ids || []).map(String), empty = !list.length;
+      // Plex refuses to create an empty playlist, but keeps one that was emptied: made with one
+      // song, which is then taken out
+      if (empty) {
+        const any = (await call(`/library/sections/${sec()}/all?type=10&X-Plex-Container-Start=0&X-Plex-Container-Size=1`)).MediaContainer?.Metadata?.[0];
+        if (!any) throw new Error('Plex needs at least one song in your library first');
+        list.push(String(any.ratingKey));
+      }
+      const uri = `server://${mid}/com.plexapp.plugins.library/library/metadata/${list.join(',')}`;
+      const q = new URLSearchParams({ type: 'audio', title: name, smart: '0', uri });
       const j = await call(`/playlists?${q}`, { method: 'POST' });
       const p = j.MediaContainer?.Metadata?.[0];
       if (!p) throw new Error('Plex did not create the playlist');
+      if (empty) { await PX_FN.removeFromPlaylist(p.ratingKey, list); p.leafCount = 0; p.composite = p.thumb = ''; }
       return { ...playlist(p, l), type: 'playlist' };
     },
 
@@ -412,32 +419,33 @@ function register(ipcMain, app) {
       return items.length;
     },
 
+    // the new order is worked out here, then only the songs out of place are moved on the server;
+    // answers with the playlist's new order (song ids), as the other services do
     async moveInPlaylist(id, ids, where) {
+      const pick = new Set((ids || []).map(String)), isPicked = m => pick.has(String(m.ratingKey));
       const j = await call(`/playlists/${encodeURIComponent(id)}/items`);
-      const items = j.MediaContainer?.Metadata || [];
-      const pick = new Set((ids || []).map(String));
-      const moved = items.filter(m => pick.has(String(m.ratingKey)));
-      if (!moved.length) return [];
-      let afterId = '';
-      if (where === 'top') afterId = '0';
-      else if (where === 'bottom') afterId = String(items[items.length - 1]?.playlistItemID || '0');
-      else if (where && typeof where === 'object') {
-        const idx = where.before == null ? items.length : items.findIndex(m => String(m.ratingKey) === String(where.before));
-        afterId = idx <= 0 ? '0' : String(items[idx - 1].playlistItemID);
-      } else if (where === 'up') {
-        const idx = items.findIndex(m => pick.has(String(m.ratingKey)));
-        afterId = idx <= 1 ? '0' : String(items[idx - 2].playlistItemID);
+      const now = j.MediaContainer?.Metadata || [];
+      let order = now.slice();
+      if (where === 'up') {
+        for (let i = 1; i < order.length; i++) if (isPicked(order[i]) && !isPicked(order[i - 1])) [order[i - 1], order[i]] = [order[i], order[i - 1]];
       } else if (where === 'down') {
-        const idx = items.findIndex(m => pick.has(String(m.ratingKey)));
-        afterId = idx < 0 || idx >= items.length - 1 ? String(items[items.length - 1].playlistItemID) : String(items[idx + 1].playlistItemID);
-      }
-      let prev = afterId;
-      for (const m of moved) {
-        const qs = prev === '0' ? '' : `?after=${encodeURIComponent(prev)}`;
-        await call(`/playlists/${encodeURIComponent(id)}/items/${encodeURIComponent(m.playlistItemID)}/move${qs}`, { method: 'PUT' });
-        prev = String(m.playlistItemID);
-      }
-      return true;
+        for (let i = order.length - 2; i >= 0; i--) if (isPicked(order[i]) && !isPicked(order[i + 1])) [order[i + 1], order[i]] = [order[i], order[i + 1]];
+      } else if (where === 'top' || where === 'bottom' || (where && typeof where === 'object')) {
+        const moved = order.filter(isPicked), rest = order.filter(m => !isPicked(m));
+        const b = where === 'top' ? 0 : where === 'bottom' || where.before == null ? -1 : rest.findIndex(m => String(m.ratingKey) === String(where.before));
+        rest.splice(b < 0 ? rest.length : b, 0, ...moved);
+        order = rest;
+      } else throw new Error('bad move');
+      const put = async (m, after) => {
+        await call(`/playlists/${encodeURIComponent(id)}/items/${encodeURIComponent(m.playlistItemID)}/move${after ? `?after=${encodeURIComponent(after.playlistItemID)}` : ''}`, { method: 'PUT' });
+        live.splice(live.indexOf(m), 1);
+        live.splice(after ? live.indexOf(after) + 1 : 0, 0, m);
+      };
+      const live = now.slice();
+      // the picked songs first (the fewest moves), then anything still out of place
+      for (let i = 0; i < order.length; i++) if (isPicked(order[i]) && live[i] !== order[i]) await put(order[i], order[i - 1]);
+      for (let i = 0; i < order.length; i++) if (live[i] !== order[i]) await put(order[i], order[i - 1]);
+      return order.map(m => String(m.ratingKey));
     },
 
     async stream(id) {

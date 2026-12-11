@@ -16,7 +16,7 @@ const WEB = {
   // Navidrome (your own music server, Subsonic API: navidrome.js), violet
   nd: { name: 'Navidrome', up: 'NAVIDROME', pre: 'nd:', row: 'nd', cls: 'svc-nd', color: '#B07CFF', snap: true, logo: 'ndLogo1', logoColor: '#B07CFF', queue: 'myQueueND', liked: 'Starred songs', edit: true, likeOn: 'Star on Navidrome', likeOff: 'Unstar' },
   // Plex Media Server (plex.js), gold
-  px: { name: 'Plex', up: 'PLEX', pre: 'px:', row: 'px', cls: 'svc-px', color: '#E5A00D', snap: true, logo: 'pxLogo1', logoColor: '#E5A00D', queue: 'myQueuePX', liked: 'Top rated songs', edit: true, likeOn: 'Rate 5 stars on Plex', likeOff: 'Clear Plex rating' },
+  px: { name: 'Plex', up: 'PLEX', pre: 'px:', row: 'px', cls: 'svc-px', color: '#E5A00D', snap: true, logo: 'pxLogo4', logoColor: '#E5A00D', logoColor2: '#1A1A1A', queue: 'myQueuePX', liked: 'Top rated songs', edit: true, likeOn: 'Rate 5 stars on Plex', likeOff: 'Clear Plex rating' },
 };
 // a service with an exact text colour: its hue, and how light / strong it is (the text green #3f3 becomes exactly it)
 const hexHsl = hex => {
@@ -236,7 +236,7 @@ function serviceMenu() {
     '-',
     { label: "Show in the logo's switch", sub: () => SVC_SWITCH.map(([k, , name]) => ({ label: name, check: svcShown().includes(k),
       fn: () => { const on = svcShown(), next = on.includes(k) ? on.filter(x => x !== k) : [...on, k];
-        if (next.length) LS.set('svcShow', next); else showMsg('KEEP AT LEAST ONE SERVICE', 2500); } })) },
+        if (next.length) { LS.set('svcShow', next); LS.set('svcKnown', SVC_SWITCH.map(x => x[0])); } else showMsg('KEEP AT LEAST ONE SERVICE', 2500); } })) },
     { label: 'Ask every time Soranix starts', check: LS.get('serviceAsk', true), fn: () => LS.set('serviceAsk', !LS.get('serviceAsk', true)) },
   ];
 }
@@ -251,7 +251,13 @@ const SVC_SWITCH = [
   ['sc', 'SOUNDCLOUD', 'SoundCloud', 'Play SoundCloud (test)'],
   ['lf', 'LOCAL', 'Local player', 'Play local music files from your PC'],
 ];
-const svcShown = () => { const v = LS.get('svcShow', null); return Array.isArray(v) && v.length ? v : SVC_SWITCH.map(x => x[0]); };
+// (a service added after you chose shows too: only the ones you unticked stay hidden)
+const svcShown = () => {
+  const v = LS.get('svcShow', null), all = SVC_SWITCH.map(x => x[0]);
+  if (!Array.isArray(v) || !v.length) return all;
+  const known = LS.get('svcKnown', null) || ['nd', 'spotify', 'ytm', 'sc', 'lf'];
+  return all.filter(k => v.includes(k) || !known.includes(k));
+};
 
 /* ---------- the logo: a two-position switch, Spotify / YouTube Music ----------
    Click the logo on the player: a small switch slides out. Pick the other side and Soranix
@@ -383,9 +389,14 @@ function redLogoUrl(use, svc = YT.svc) {
   if (kept) return use(kept);
   // the logo's own colour, exactly (YouTube Music #FF0033, SoundCloud #FF5500): its main green
   // becomes that colour, and every other green pixel keeps its shade relative to the main one
-  const hex = WEB[svc].logoColor, T = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255);
-  const tMx = Math.max(...T), tMn = Math.min(...T), tD = tMx - tMn, tL = (tMx + tMn) / 2, tS = tD / (1 - Math.abs(2 * tL - 1));
-  let tH = tMx === T[0] ? ((T[1] - T[2]) / tD) % 6 : tMx === T[1] ? (T[2] - T[0]) / tD + 2 : (T[0] - T[1]) / tD + 4; tH *= 60; if (tH < 0) tH += 360;
+  // (logoColor2: the logo's right half in a second colour, e.g. Plex's orange and black)
+  const tone = hex => {
+    const T = [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255);
+    const tMx = Math.max(...T), tMn = Math.min(...T), tD = tMx - tMn, tL = (tMx + tMn) / 2, tS = tD ? tD / (1 - Math.abs(2 * tL - 1)) : 0;
+    let tH = !tD ? 0 : tMx === T[0] ? ((T[1] - T[2]) / tD) % 6 : tMx === T[1] ? (T[2] - T[0]) / tD + 2 : (T[0] - T[1]) / tD + 4; tH *= 60; if (tH < 0) tH += 360;
+    return { tH, tS, tL };
+  };
+  const ONE = tone(WEB[svc].logoColor), TWO = WEB[svc].logoColor2 ? tone(WEB[svc].logoColor2) : ONE;
   const hsl = (h, s, l) => { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l); return [0, 8, 4].map(n => Math.round((l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))) * 255)); };
   const img = new Image();
   img.onload = () => {
@@ -403,6 +414,7 @@ function redLogoUrl(use, svc = YT.svc) {
     // the logo's body (its mid greens) becomes exactly the colour; its darker edge and its
     // highlight stay darker / lighter in the same colour, so it keeps a little depth
     for (const [i, l] of greens) {
+      const { tH, tS, tL } = (i / 4) % c.width < c.width / 2 ? ONE : TWO;
       const L = l < 0.38 ? tL * (l / 0.38) * 0.85 : l > 0.62 ? tL + (1 - tL) * ((l - 0.62) / 0.38) * 0.8 : tL;
       const [R, G, B] = hsl(tH, tS, Math.min(1, Math.max(0, L))); p[i] = R; p[i + 1] = G; p[i + 2] = B;
     }

@@ -2,7 +2,8 @@
    Works like SoundCloud / Navidrome mode: Soranix plays the Plex audio stream directly in
    SC_LOCAL's <audio> element so the equalizer, visualizer and MilkDrop all work; plex-main.js
    handles Plex.tv PIN auth, server discovery, and API calls. Loaded after navidrome.js. */
-const pxApi = (fn, ...args) => window.desktop.pxapi(fn, args);
+// (errors arrive as "Error invoking remote method 'pxapi': Error: ...": only the message itself is kept)
+const pxApi = (fn, ...args) => window.desktop.pxapi(fn, args).catch(e => { throw new Error(String(e?.message || e).replace(/^Error invoking remote method '\w+': (Error: )?/, '')); });
 const PX = { base: '', scrobbled: '', hooked: false, polling: null };
 const PX_TABS = [['all', 'Songs'], ['albums', 'Albums'], ['artists', 'Artists']];
 
@@ -73,14 +74,16 @@ async function pxPinConnect() {
   try {
     const { pinId, clientId } = await pxApi('startPinAuth');
     showMsg('COMPLETE PLEX SIGN-IN IN YOUR BROWSER', 5000);
-    let tries = 0;
+    let tries = 0, busy = false;   // (one check at a time: finding your server can take longer than 2 seconds)
     PX.polling = setInterval(async () => {
+      if (busy) return;
       tries++;
       if (tries > 90) {
         clearInterval(PX.polling); PX.polling = null;
         libStatus('Plex sign-in timed out. Try again.');
         return;
       }
+      busy = true;
       try {
         const res = await pxApi('pollPinAuth', pinId, clientId);
         if (res?.done && res.account) {
@@ -91,7 +94,7 @@ async function pxPinConnect() {
         clearInterval(PX.polling); PX.polling = null;
         libStatus('Could not connect: ' + e.message);
         showMsg('PLEX: ' + e.message.toUpperCase(), 5000);
-      }
+      } finally { busy = false; }
     }, 2000);
   } catch (e) {
     libStatus('Could not start Plex sign-in: ' + e.message);
