@@ -192,9 +192,11 @@ module.exports = function setupDownloads({ ipcMain, app, shell, getWin, scLogin 
     fs.writeFileSync(f, '# Netscape HTTP Cookie File\n.soundcloud.com\tTRUE\t/\tTRUE\t' + (Math.floor(Date.now() / 1000) + 86400) + '\toauth_token\t' + tok + '\n', { mode: 0o600 });
     return (job.scCookies = f);
   }
-  // a Navidrome song: the original file, straight from your server
+  // a Navidrome or Plex song: the original file, straight from your server
   async function ndSong(job, it, i, say) {
-    const f = await require('./navidrome-main.js').fileFor(it.nd);
+    const f = it.px
+      ? await require('./plex-main.js').fileFor(it.px)
+      : await require('./navidrome-main.js').fileFor(it.nd);
     const ext = /^[a-z0-9]{2,5}$/.test(f.suffix) ? f.suffix : 'audio';
     const file = baseOf(it) + '.' + ext;
     const final = path.join(job.dir, file);
@@ -222,7 +224,7 @@ module.exports = function setupDownloads({ ipcMain, app, shell, getWin, scLogin 
   }
   async function oneSong(job, it, i) {
     const say = m => send({ type: 'song', job: job.id, i, ...m });
-    if (it.nd) {
+    if (it.nd || it.px) {
       try { return await ndSong(job, it, i, say); }
       catch (e) { return say({ state: job.cancelled ? 'cancelled' : 'error', error: String(e?.message || e) }); }
     }
@@ -352,14 +354,14 @@ module.exports = function setupDownloads({ ipcMain, app, shell, getWin, scLogin 
     const s = v => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 300);
     const dur = v => (Number.isFinite(+v) ? Math.max(0, +v) : 0);
     const ND_ID = /^[\w-]{1,64}$/;
-    // (only Navidrome songs: no yt-dlp or ffmpeg needed)
-    const onlyNd = (Array.isArray(d?.items) ? d.items : []).every(x => ND_ID.test(String(x?.nd || '')));
+    // (only Navidrome/Plex songs: no yt-dlp or ffmpeg needed)
+    const onlyNd = (Array.isArray(d?.items) ? d.items : []).every(x => ND_ID.test(String(x?.nd || '')) || ND_ID.test(String(x?.px || '')));
     const ff = onlyNd ? null : await findFfmpeg();
     if (!onlyNd && (!fs.existsSync(bin('yt-dlp')) || !ff)) throw new Error('yt-dlp and ffmpeg are not ready yet');
     // a YouTube video id, or a SoundCloud song's page
     const SC_PAGE = /^https:\/\/soundcloud\.com\/[\w%.~-]+\/[\w%.~-]+(\/s-[\w-]+)?$/;
-    const items = (Array.isArray(d?.items) ? d.items : []).filter(x => /^[\w-]{11}$/.test(String(x?.id || '')) || SC_PAGE.test(String(x?.sc || '')) || ND_ID.test(String(x?.nd || ''))).slice(0, 5000).map(x => ({
-      id: /^[\w-]{11}$/.test(String(x.id || '')) ? String(x.id) : '', sc: SC_PAGE.test(String(x.sc || '')) ? String(x.sc) : '', nd: ND_ID.test(String(x.nd || '')) ? String(x.nd) : '', title: s(x.title), artist: s(x.artist), albumArtist: s(x.albumArtist), album: s(x.album), n: Math.max(0, Math.floor(+x.n || 0)),
+    const items = (Array.isArray(d?.items) ? d.items : []).filter(x => /^[\w-]{11}$/.test(String(x?.id || '')) || SC_PAGE.test(String(x?.sc || '')) || ND_ID.test(String(x?.nd || '')) || ND_ID.test(String(x?.px || ''))).slice(0, 5000).map(x => ({
+      id: /^[\w-]{11}$/.test(String(x.id || '')) ? String(x.id) : '', sc: SC_PAGE.test(String(x.sc || '')) ? String(x.sc) : '', nd: ND_ID.test(String(x.nd || '')) ? String(x.nd) : '', px: ND_ID.test(String(x.px || '')) ? String(x.px) : '', title: s(x.title), artist: s(x.artist), albumArtist: s(x.albumArtist), album: s(x.album), n: Math.max(0, Math.floor(+x.n || 0)),
       dur: dur(x.dur), cover: /^https:\/\//i.test(String(x.cover || '')) ? String(x.cover).slice(0, 2000) : '',
       genre: s(x.genre).slice(0, 80), year: /^\d{4}$/.test(String(x.year || '')) ? String(x.year) : '', orig: !!x.orig,
     }));
