@@ -747,6 +747,9 @@ body.mini-mode .maingrip{display:none}
 .svc-toggle.on-lf .knob{left:calc(60% + 1px)}
 .svc-toggle.on-nd .knob{left:calc(80% + 1px)}
 .svc-toggle.on-nd span[data-s=nd]{color:#b07cff;text-shadow:0 0 4px #a7f8}
+/* Plex: PL in its orange, EX in white (like its logo's two colours) */
+.svc-toggle.on-px span[data-s=px] b{color:#e5a00d;text-shadow:0 0 4px #e5a00d88}
+.svc-toggle.on-px span[data-s=px] b+b{color:#fff;text-shadow:none}
 .svc-toggle.on-sc span[data-s=sc]{color:#ff9f27;text-shadow:0 0 4px #f928}
 .svc-toggle.on-lf span[data-s=lf]{color:#4cc9f0;text-shadow:0 0 4px #4cf8}
 .svc-toggle.on-spotify span[data-s=spotify]{color:#3f3;text-shadow:0 0 4px #0f08}
@@ -772,6 +775,12 @@ html.no-rowart .grid th.num,html.no-rowart .grid td.num{width:36px}   /* Setting
 /* the player's logo on the Choose your music buttons (red copy set by ytm.js) */
 .svc-btn i.svc-logo{width:22px;height:22px;border:none;box-shadow:none;background:url(icons/badge.png) 0 0/22px 22px no-repeat;image-rendering:pixelated;filter:drop-shadow(1px 1px 0 #0006)}
 .svc-pick .svc-btn{flex:1;white-space:nowrap;padding:0 12px;min-width:0}
+.svc-pick .svc-btn:last-child:nth-child(odd){grid-column:1/-1}   /* an odd one out fills its row */
+/* "Your music services": a tick box on each button */
+.svc-tick .svc-btn{justify-content:flex-start}
+.svc-box{flex:none;width:13px;height:13px;background:#000;border:1px solid #000;box-shadow:1px 1px 0 #fff6;font:bold 13px/12px var(--font);color:#3f3;text-align:center}
+.svc-tick .svc-btn[aria-checked=true] .svc-box::after{content:'\2713'}
+.svc-tick .svc-btn[aria-checked=false] .svc-logo{filter:grayscale(1) opacity(.5)}
 .svc-btn i.svc-logo{flex:none}   /* never squeezed by a long label */
 /* YouTube Music > Discover: a grid of covers */
 .ytcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:14px 12px;padding:12px}

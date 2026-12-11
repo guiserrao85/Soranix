@@ -79,6 +79,17 @@ function skinTextColor(bm) {
   return top ? `rgb(${top[0]})` : '';
 }
 
+// how well two colours (#rrggbb or rgb()) stand apart: 1 = the same, 21 = black on white
+function skinContrast(a, b) {
+  const lum = c => {
+    const v = /^#[0-9a-f]{6}/i.test(c) ? [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16)) : (String(c).match(/\d+/g) || []).slice(0, 3).map(Number);
+    const [R, G, B] = v.map(x => (x /= 255) <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+    return v.length === 3 ? .2126 * R + .7152 * G + .0722 * B : NaN;
+  };
+  const x = lum(a), y = lum(b);
+  return (Math.max(x, y) + .05) / (Math.min(x, y) + .05);
+}
+
 /* ---- wearing a skin */
 async function skinApply(name) {
   const bytes = await window.desktop.skins('read', name);
@@ -98,6 +109,10 @@ async function skinApply(name) {
   };
   // without genex.bmp: the playlist's colours stand in
   if (!gx) Object.assign(col, { itemBg: col.plBg, itemFg: col.plNormal, winBg: col.plBg, btnText: col.plNormal, winText: col.plNormal, divider: col.plNormal, selBg: col.plSel, headBg: col.plBg, headText: col.plNormal, scrollFg: col.plNormal, scrollBg: col.plBg });
+  // a skin's button text is meant for its own button picture; Soranix draws buttons in the list
+  // header's colour, so text that can't be read on it becomes the header's own text colour (or white / black)
+  if (col.headBg && !(skinContrast(col.btnText, col.headBg) >= 3))
+    col.btnText = [col.headText, '#ffffff', '#000000'].find(t => t && skinContrast(t, col.headBg) >= 4.5) || col.headText;
   const eq = img.eqmain;
   col.eqLine = skinPixel(eq, 115, 294 + 9) || '#f0d020';
   const g = img.gen, p = img.pledit;

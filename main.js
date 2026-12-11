@@ -2793,12 +2793,16 @@ app.whenReady().then(async () => {
     if (snapping || !player || dragging || visualizerFullscreen || !layerVisible()) return;
     snapping = true;
     try {
-      const img = await win.webContents.capturePage({ x: Math.round(player.x), y: Math.round(player.y), width: Math.round(player.w), height: Math.round(player.h) });
+      // (a player hanging over the desktop's edge: only the part that shows, put in its own place)
+      const [lw, lh] = win.getContentSize(), px = Math.round(player.x), py = Math.round(player.y);
+      const x = Math.max(0, px), y = Math.max(0, py), width = Math.min(lw, px + Math.round(player.w)) - x, height = Math.min(lh, py + Math.round(player.h)) - y;
+      if (width < 1 || height < 1) return;
+      const img = await win.webContents.capturePage({ x, y, width, height });
       if (img.isEmpty()) return;
-      const url = img.toDataURL();
-      if (url === lastShot) return;
-      lastShot = url;
-      await host.webContents.executeJavaScript(`document.getElementById('i').src=${JSON.stringify(url)}`);
+      const url = img.toDataURL(), css = `margin:${y - py}px 0 0 ${x - px}px;width:${width}px;height:${height}px`;
+      if (url + css === lastShot) return;
+      lastShot = url + css;
+      await host.webContents.executeJavaScript(`{const i=document.getElementById('i');i.style.cssText=${JSON.stringify(css)};i.src=${JSON.stringify(url)}}`);
       try { host.setOpacity(1); } catch {}
     } catch {} finally { snapping = false; }
   };

@@ -154,52 +154,98 @@ function switchDone(name) {
   LS.del('switchAt');
   console.log(`[switch] ${name} ready ${Date.now() - at} ms after the click`);
 }
-function chooseService() {
-  const saved = LS.get('service', '');
-  if (!window.desktop?.ytm) return Promise.resolve('spotify');       // browser copy: Spotify only
-  // just switched with the logo or Settings: no need to ask again
-  const now = LS.get('serviceNow', '');
-  if (now) { LS.del('serviceNow'); return Promise.resolve(now); }
-  if (saved && !LS.get('serviceAsk', true)) return Promise.resolve(saved);
+// a startup question in a window of its own: the other windows wait for the answer.
+// Answers with the pop-up and a function that closes it
+function svcDialog(title, body) {
   // no "Connect your Spotify account" behind the question: it shows only once Spotify is picked
   // (and only if Spotify isn't connected yet)
   $('#login').style.display = 'none';
   reveal();   // the question needs the windows visible
+  const back = document.createElement('div');
+  back.className = 'dlg-back';
+  const d = (isShown('main') && displayOf(winEl('main'))) || primaryDisplay();
+  Object.assign(back.style, { inset: 'auto', left: d.x + 'px', top: d.y + 'px', width: d.w + 'px', height: d.h + 'px' });
+  back.innerHTML =
+    `<div class="win dlg svc-dlg active" role="dialog" aria-label="${title}">` +
+    `<div class="title"><span class="ridge"></span><span class="tname">${title.toUpperCase()}</span><span class="ridge"></span></div>` +
+    `<div class="dlg-body">${body}</div></div>`;
+  $('#desktop').appendChild(back);
+  // a normal window like the other pop-ups (the rest of the screen stays usable), but Soranix's
+  // own windows wait for the answer: nothing can play before a service is picked
+  const others = [...$('#desktop').children].filter(el => !el.classList.contains('dlg-back') && !el.inert);   // (not other pop-ups, such as What's new)
+  others.forEach(el => el.inert = true);
+  floatDlg(back);
+  // the player's logo on each button, in the service's colour (Spotify's is the logo's own green)
+  for (const k of Object.keys(SVC_CLS)) if (WEB[k]) redLogoUrl(url => { const i = back.querySelector(`[data-s="${k}"] .svc-logo`); if (i) i.style.backgroundImage = `url(${url})`; }, k);
+  return { back, close: () => { others.forEach(el => el.inert = false); back.remove(); } };
+}
+const SVC_CLS = { spotify: 'svc-sp', ytm: 'svc-yt', sc: 'svc-sc', nd: 'svc-nd', px: 'svc-px', lf: 'svc-lf' };   // in the questions' order
+const svcName = k => SVC_SWITCH.find(x => x[0] === k)[2];
+const svcSave = list => { LS.set('svcShow', list); LS.set('svcKnown', SVC_SWITCH.map(x => x[0])); };
+/* "Which services do you use?": once after installing or updating Soranix, and again only when an
+   update brings a service that wasn't there before. Only the ones ticked show in "Choose your
+   music" and in the logo's switch (Settings > Music service changes it later). */
+const svcAllKeys = () => SVC_SWITCH.map(x => x[0]).sort().join();
+function pickServices() {
   return new Promise(resolve => {
-    const back = document.createElement('div');
-    back.className = 'dlg-back';
-    const d = (isShown('main') && displayOf(winEl('main'))) || primaryDisplay();
-    Object.assign(back.style, { inset: 'auto', left: d.x + 'px', top: d.y + 'px', width: d.w + 'px', height: d.h + 'px' });
-    back.innerHTML =
-      `<div class="win dlg svc-dlg active" role="dialog" aria-label="Choose your music">` +
-      `<div class="title"><span class="ridge"></span><span class="tname">CHOOSE YOUR MUSIC</span><span class="ridge"></span></div>` +
-      `<div class="dlg-body"><div class="dlg-msg">What should Soranix play?</div>` +
-      `<div class="svc-pick"><button class="btn svc-btn svc-sp" data-s="spotify"><i class="svc-logo"></i>Spotify</button>` +
-      `<button class="btn svc-btn svc-yt" data-s="ytm"><i class="svc-logo"></i>YouTube Music</button>` +
-      `<button class="btn svc-btn svc-sc" data-s="sc"><i class="svc-logo"></i>SoundCloud</button>` +
-      `<button class="btn svc-btn svc-nd" data-s="nd"><i class="svc-logo"></i>Navidrome</button>` +
-      `<button class="btn svc-btn svc-px" data-s="px"><i class="svc-logo"></i>Plex</button></div>` +
-      `<label class="svc-remember"><input type="checkbox" data-r${saved && !LS.get('serviceAsk', true) ? ' checked' : ''}> Remember my choice (change it later in Settings)</label>` +
-      `<div class="svc-foot-row"><div class="dlg-note">YouTube Music and SoundCloud are tests: they may have rough edges.</div>` +
-      `<button class="btn sm svc-local-btn" data-s="lf" title="Play local music files from your PC (no sign-in, no internet)">Local player</button></div></div></div>`;
-    $('#desktop').appendChild(back);
-    // a normal window like the other pop-ups (the rest of the screen stays usable), but Soranix's
-    // own windows wait for the answer: nothing can play before a service is picked
-    const others = [...$('#desktop').children].filter(el => el !== back);
-    others.forEach(el => el.inert = true);
-    floatDlg(back);
-    // the player's logo on each button: green for Spotify, red for YouTube Music
-    redLogoUrl(url => { const i = back.querySelector('.svc-yt .svc-logo'); if (i) i.style.backgroundImage = `url(${url})`; }, 'ytm');
-    redLogoUrl(url => { const i = back.querySelector('.svc-sc .svc-logo'); if (i) i.style.backgroundImage = `url(${url})`; }, 'sc');
-    redLogoUrl(url => { const i = back.querySelector('.svc-nd .svc-logo'); if (i) i.style.backgroundImage = `url(${url})`; }, 'nd');
-    redLogoUrl(url => { const i = back.querySelector('.svc-px .svc-logo'); if (i) i.style.backgroundImage = `url(${url})`; }, 'px');
+    // a new install starts with nothing ticked; after an update, what showed until now is ticked
+    const fresh = !LS.get('service', '') && !LS.get('svcShow', null);
+    const on = new Set(fresh ? [] : svcShown());
+    const { back, close } = svcDialog('Your music services',
+      `<div class="dlg-msg">Which services do you use? Only these will show in Soranix.</div>` +
+      `<div class="svc-pick svc-tick">` + Object.entries(SVC_CLS).map(([k, cls]) =>
+        `<button class="btn svc-btn ${cls}" data-s="${k}" role="checkbox"><b class="svc-box"></b><i class="svc-logo"></i>${svcName(k)}</button>`).join('') + `</div>` +
+      `<div class="svc-foot-row"><div class="dlg-note">Change this any time in Settings > Music service.</div>` +
+      `<button class="btn sm" data-all></button><button class="btn sm" data-ok>Continue</button></div>`);
+    const ok = back.querySelector('[data-ok]'), all = back.querySelector('[data-all]'), tiles = [...back.querySelectorAll('[data-s]')];
+    const draw = () => {
+      for (const b of tiles) b.setAttribute('aria-checked', on.has(b.dataset.s));
+      ok.disabled = !on.size; all.textContent = on.size === tiles.length ? 'Untick all' : 'Tick all';
+    };
+    tiles.forEach(b => b.onclick = () => { const k = b.dataset.s; on.has(k) ? on.delete(k) : on.add(k); draw(); });
+    all.onclick = () => { const full = on.size === tiles.length; on.clear(); if (!full) tiles.forEach(b => on.add(b.dataset.s)); draw(); };
+    ok.onclick = () => {
+      svcSave(SVC_SWITCH.map(x => x[0]).filter(k => on.has(k)));
+      LS.set('svcPicked', svcAllKeys());
+      // the service Soranix remembered isn't used any more: it's asked again
+      if (!on.has(LS.get('service', ''))) LS.del('service');
+      close(); resolve();
+    };
+    draw(); (on.size ? ok : tiles[0]).focus();
+  });
+}
+async function chooseService() {
+  if (!window.desktop?.ytm) return 'spotify';       // browser copy: Spotify only
+  // just switched with the logo or Settings: no need to ask again
+  const now = LS.get('serviceNow', '');
+  if (now) { LS.del('serviceNow'); return now; }
+  if (LS.get('svcPicked', '') !== svcAllKeys()) await pickServices();
+  for (;;) {
+    const saved = LS.get('service', ''), shown = svcShown();
+    if (saved && !LS.get('serviceAsk', true)) return saved;
+    if (shown.length === 1) { LS.set('service', shown[0]); return shown[0]; }   // only one: nothing to ask
+    const s = await askService(saved, shown);
+    if (s) return s;
+    await pickServices();   // "Edit services"
+  }
+}
+function askService(saved, shown) {
+  return new Promise(resolve => {
+    const main = Object.keys(SVC_CLS).filter(k => k !== 'lf' && shown.includes(k)), tests = main.filter(k => k === 'ytm' || k === 'sc');
+    const { back, close } = svcDialog('Choose your music',
+      `<div class="dlg-msg">What should Soranix play?</div>` +
+      `<div class="svc-pick">` + main.map(k => `<button class="btn svc-btn ${SVC_CLS[k]}" data-s="${k}"><i class="svc-logo"></i>${svcName(k)}</button>`).join('') + `</div>` +
+      `<label class="svc-remember"><input type="checkbox" data-r> Remember my choice (change it later in Settings)</label>` +
+      `<div class="svc-foot-row"><div class="dlg-note">${tests.length ? `${tests.map(svcName).join(' and ')} ${tests.length > 1 ? 'are tests: they' : 'is a test: it'} may have rough edges.` : ''}</div>` +
+      `<button class="btn sm" data-edit title="Choose which services show here and in the logo's switch">Edit services</button>` +
+      (shown.includes('lf') ? `<button class="btn sm svc-local-btn" data-s="lf" title="Play local music files from your PC (no sign-in, no internet)">Local player</button>` : '') + `</div>`);
     // the last choice gets the keyboard, so Enter repeats it
     (back.querySelector(`[data-s="${saved || 'spotify'}"]`) || back.querySelector('[data-s]')).focus();
+    back.querySelector('[data-edit]').onclick = () => { close(); resolve(''); };
     back.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
       const s = b.dataset.s;
       LS.set('service', s); LS.set('serviceAsk', !back.querySelector('[data-r]').checked);
-      others.forEach(el => el.inert = false);
-      back.remove(); resolve(s);
+      close(); resolve(s);
     });
   });
 }
@@ -234,15 +280,15 @@ function serviceMenu() {
     { label: 'Navidrome (your server)', check: cur === 'nd', disabled: !window.desktop?.ndapi, fn: () => cur !== 'nd' && switchService('nd') },
     { label: 'Plex (your server)', check: cur === 'px', disabled: !window.desktop?.pxapi, fn: () => cur !== 'px' && switchService('px') },
     '-',
-    { label: "Show in the logo's switch", sub: () => SVC_SWITCH.map(([k, , name]) => ({ label: name, check: svcShown().includes(k),
+    { label: 'Services to show', sub: () => SVC_SWITCH.map(([k, , name]) => ({ label: name, check: svcShown().includes(k),
       fn: () => { const on = svcShown(), next = on.includes(k) ? on.filter(x => x !== k) : [...on, k];
-        if (next.length) { LS.set('svcShow', next); LS.set('svcKnown', SVC_SWITCH.map(x => x[0])); } else showMsg('KEEP AT LEAST ONE SERVICE', 2500); } })) },
+        if (next.length) svcSave(next); else showMsg('KEEP AT LEAST ONE SERVICE', 2500); } })) },
     { label: 'Ask every time Soranix starts', check: LS.get('serviceAsk', true), fn: () => LS.set('serviceAsk', !LS.get('serviceAsk', true)) },
   ];
 }
 
 // the logo's switch, left to right (Navidrome first, the Local player last); Settings > Music
-// service > Show in the logo's switch picks which of them show (all, unless you choose)
+// service > Services to show picks which of them show, here and in "Choose your music"
 const SVC_SWITCH = [
   ['px', 'PLEX', 'Plex', 'Play your Plex Media Server'],
   ['nd', 'NAVIDROME', 'Navidrome', 'Play your Navidrome server'],
@@ -274,7 +320,7 @@ function serviceSwitch() {
   // (the outer box is placed in screen pixels; the inner one is zoomed like the player)
   el.innerHTML = `<div class="svcfly-in"><div class="svcfly-title">MUSIC SERVICE</div>` +
     `<div class="svc-toggle on-${cur}"><i class="knob"></i>` +
-    list.map(([k, short, , tip]) => `<span data-s="${k}" title="${tip}">${short}</span>`).join('') + `</div></div>`;
+    list.map(([k, short, , tip]) => `<span data-s="${k}" title="${tip}">${k === 'px' ? '<b>PL</b><b>EX</b>' : short}</span>`).join('') + `</div></div>`;
   el.querySelector('.svc-toggle').style.width = list.length * 80 + 'px';
   knobAt(cur);
   $('#desktop').appendChild(el);

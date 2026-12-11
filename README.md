@@ -196,7 +196,7 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 
 **YouTube Music (in test)**
 - Pick a service at start, or switch any time with the logo. The whole skin turns red in YouTube Music mode.
-- **Settings > Music service > Show in the logo's switch** picks which services the logo's switch shows (all of them unless you choose).
+- **Your music services**: the first time Soranix starts (and after an update that adds a service) it asks which services you use. Only those show in Choose your music and in the logo's switch. Change them with **Edit services** in Choose your music, or in **Settings > Music service > Services to show**.
 - Same windows and controls: playlist, Up Next, queue, Now Playing, lyrics, mini mode, media keys and hotkeys.
 - No ads. Discover (YouTube Music's picks for you), search with All / Songs / Videos / Albums / Artists / Playlists filters, Liked music and your playlists.
 - Always the audio version of a song; **Video** in Now Playing shows the music video instead of the cover.

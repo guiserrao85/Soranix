@@ -1745,7 +1745,15 @@ const primaryDisplay = () => displays().find(d => d.primary) || displays()[0];
 const displayBounds = d => ({ x: d.fx, y: d.fy, width: d.fw, height: d.fh });
 const displayOf = el => {
   const cx = el.offsetLeft + Math.min(el.offsetWidth / 2, 60), cy = el.offsetTop + 8;
-  return displays().find(d => cx >= d.x && cx < d.x + d.w && cy >= d.y && cy < d.y + d.h) || null;
+  const at = displays().find(d => cx >= d.x && cx < d.x + d.w && cy >= d.y && cy < d.y + d.h);
+  if (at) return at;
+  // that spot is off every screen (a window hanging over an edge): the screen showing most of it
+  let best = null, most = 0;
+  for (const d of displays()) {
+    const w = Math.min(el.offsetLeft + el.offsetWidth, d.x + d.w) - Math.max(el.offsetLeft, d.x), h = Math.min(el.offsetTop + el.offsetHeight, d.y + d.h) - Math.max(el.offsetTop, d.y);
+    if (w > 0 && h > 0 && w * h > most) { most = w * h; best = d; }
+  }
+  return best;
 };
 /* After a monitor is unplugged or rearranged, bring back any window whose title bar
    is no longer on a screen. */
@@ -1759,11 +1767,38 @@ function keepVisible() {
   }
   if (n) savePos();
 }
-/* Is the window's whole title bar on one monitor? (A window can hang off a screen's edge,
-   but never so far you can't grab it, and never across the gap between two screens.) */
+/* Can you still grab the window? A window may hang off a screen's edge or lie across two
+   monitors, however far you like, as long as a bit of its title bar (not just the buttons on it)
+   shows on some screen. */
+const GRAB = 24;   // pixels of title bar that have to show
+function grabParts(el) {
+  // the title bar's free stretches, between its buttons, measured from the window's left edge
+  const x0 = el.getBoundingClientRect().left, t = $('.title', el)?.getBoundingClientRect();
+  if (!t?.width) return [[0, el.offsetWidth]];
+  const parts = []; let at = t.left - x0;
+  const btns = $$('.title .tbtn', el).map(b => b.getBoundingClientRect()).filter(b => b.width).sort((a, b) => a.left - b.left);
+  for (const b of btns) { parts.push([at, b.left - x0]); at = Math.max(at, b.right - x0); }
+  parts.push([at, t.right - x0]);
+  const free = parts.filter(([a, b]) => b - a >= GRAB);
+  return free.length ? free : [[0, el.offsetWidth]];
+}
 function titleOnScreen(el) {
-  const r = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: Math.min(el.offsetHeight, 14) };
-  return displays().some(d => inside(r, d));
+  const x = el.offsetLeft, y = el.offsetTop, H = Math.min(el.offsetHeight, 14), parts = grabParts(el);
+  return displays().some(d => y >= d.y && y + H <= d.y + d.h &&
+    parts.some(([a, b]) => Math.min(x + b, d.x + d.w) - Math.max(x + a, d.x) >= GRAB));
+}
+/* Dropped too far out to grab again: moved back just far enough, not to the middle.
+   Windows moved together (docked to the player) go back together. */
+function pullBack(el, group = [el]) {
+  if (titleOnScreen(el)) return;
+  const x = el.offsetLeft, y = el.offsetTop, H = Math.min(el.offsetHeight, 14);
+  let best = null;
+  for (const d of displays()) for (const [a, b] of grabParts(el)) {
+    const nx = Math.min(Math.max(x, Math.ceil(d.x + GRAB - b)), Math.floor(d.x + d.w - GRAB - a)), ny = Math.min(Math.max(y, d.y), d.y + d.h - H);
+    const far = Math.hypot(nx - x, ny - y);
+    if (!best || far < best.far) best = { far, dx: nx - x, dy: ny - y };
+  }
+  if (best) for (const g of group) { g.style.left = g.offsetLeft + best.dx + 'px'; g.style.top = g.offsetTop + best.dy + 'px'; }
 }
 /* Put a window in the middle of the player's monitor (the main monitor if the player is lost),
    never in the middle of the whole desktop, which spans every monitor. */
@@ -1773,7 +1808,7 @@ function centreOnScreen(el) {
   el.style.left = Math.round(d.x + Math.max(0, (d.w - el.offsetWidth) / 2)) + 'px';
   el.style.top = Math.round(d.y + Math.max(0, (d.h - el.offsetHeight) / 2)) + 'px';
 }
-/* A window being opened that would land off-screen or between monitors: centre it instead. */
+/* A window being opened where you couldn't grab it: centre it instead. */
 function bringOnScreen(el) {
   if (titleOnScreen(el)) return;
   centreOnScreen(el); savePos();
@@ -1899,7 +1934,7 @@ function setupWindows() {
         if (group.includes(winEl('main'))) reportPlayer(true);
         reportShape();
       };
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); group.forEach(g => markMoved(g.dataset.win)); savePos(); keepVisible(); };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); group.forEach(g => markMoved(g.dataset.win)); pullBack(w, group); savePos(); keepVisible(); reportShape(); };
       addEventListener('pointermove', move); addEventListener('pointerup', up);
     });
     $$('.tbtn', w).forEach(b => b.addEventListener('click', e => {
@@ -3827,6 +3862,7 @@ function rectOf(el) { return { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWi
 const overlaps = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const inside = (a, d) => a.x >= d.x && a.y >= d.y && a.x + a.w <= d.x + d.w && a.y + a.h <= d.y + d.h;
 function fitOnScreen(el) {
+  if (titleOnScreen(el)) return;   // left hanging over an edge on purpose: it opens there again
   const d = displayOf(el) || primaryDisplay();
   const r = rectOf(el);
   const x = Math.min(Math.max(r.x, d.x), Math.max(d.x, d.x + d.w - r.w));
