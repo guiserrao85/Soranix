@@ -231,14 +231,13 @@ async function chooseService() {
 }
 function askService(saved, shown) {
   return new Promise(resolve => {
-    const main = Object.keys(SVC_CLS).filter(k => k !== 'lf' && shown.includes(k)), tests = main.filter(k => k === 'ytm' || k === 'sc');
+    const list = Object.keys(SVC_CLS).filter(k => shown.includes(k)), tests = list.filter(k => k === 'ytm' || k === 'sc');
     const { back, close } = svcDialog('Choose your music',
       `<div class="dlg-msg">What should Soranix play?</div>` +
-      `<div class="svc-pick">` + main.map(k => `<button class="btn svc-btn ${SVC_CLS[k]}" data-s="${k}"><i class="svc-logo"></i>${svcName(k)}</button>`).join('') + `</div>` +
+      `<div class="svc-pick">` + list.map(k => `<button class="btn svc-btn ${SVC_CLS[k]}" data-s="${k}"${k === 'lf' ? ' title="Play local music files from your PC (no sign-in, no internet)"' : ''}><i class="svc-logo"></i>${svcName(k)}</button>`).join('') + `</div>` +
       `<label class="svc-remember"><input type="checkbox" data-r> Remember my choice (change it later in Settings)</label>` +
       `<div class="svc-foot-row"><div class="dlg-note">${tests.length ? `${tests.map(svcName).join(' and ')} ${tests.length > 1 ? 'are tests: they' : 'is a test: it'} may have rough edges.` : ''}</div>` +
-      `<button class="btn sm" data-edit title="Choose which services show here and in the logo's switch">Edit services</button>` +
-      (shown.includes('lf') ? `<button class="btn sm svc-local-btn" data-s="lf" title="Play local music files from your PC (no sign-in, no internet)">Local player</button>` : '') + `</div>`);
+      `<button class="btn sm" data-edit title="Choose which services show here and in the logo's switch">Edit services</button></div>`);
     // the last choice gets the keyboard, so Enter repeats it
     (back.querySelector(`[data-s="${saved || 'spotify'}"]`) || back.querySelector('[data-s]')).focus();
     back.querySelector('[data-edit]').onclick = () => { close(); resolve(''); };
@@ -890,13 +889,18 @@ async function ytSearch(q, filter = YT.searchTab || 'all', push = true) {
   setView(view, push);
   try {
     const f = filter === 'all' ? '' : filter;
-    const first = await ytCached(`q3:${filter}:${q.toLowerCase()}`, YT_KEEP.search, () => ytCall('findPage', q, f));
+    const page = (tab, f) => ytCached(`q3:${tab}:${q.toLowerCase()}`, YT_KEEP.search, () => ytCall('findPage', q, f));
+    // YouTube Music's mixed "All" results have only about 15 songs and no next page: the Songs
+    // results (the same saved answer as the Songs tab's) are asked for along with them and follow them
+    const both = filter === 'all' && YT.svc === 'ytm';
+    const [first, songs1] = await Promise.all([page(filter, f), both ? page('songs', 'songs').catch(() => null) : null]);
     view.rows = first.items.map(ytItem).filter(r => r && r.type === kind);
+    const addNew = items => { const seen = new Set(view.rows.map(x => x.uri || x.id)); view.rows.push(...items.map(ytItem).filter(x => x && x.type === kind && !seen.has(x.uri || x.id) && seen.add(x.uri || x.id))); };
+    if (songs1) addNew(songs1.items);
     if (!view.rows.length) view.empty = 'Nothing found.';
-    // More: the next page of results (up to 500 in all). YouTube Music's mixed "All" results have
-    // no next page, so there More goes on with the Songs results instead (the same songs are skipped)
+    // More: the next page of results (up to 500 in all); in All, the next page of the Songs results
     let next = first.next, busy = false, fMore = f;
-    if (!next && filter === 'all' && YT.svc === 'ytm') { next = 'songs'; fMore = 'songs'; }
+    if (both && !next) { fMore = 'songs'; next = songs1 ? songs1.next : 'songs'; }   // ('songs': they didn't load, More tries again)
     view.canMore = () => !!next && !busy && view.rows.length < 500;
     view.onMore = async () => {
       if (!view.canMore()) return;
@@ -904,8 +908,8 @@ async function ytSearch(q, filter = YT.searchTab || 'all', push = true) {
       try {
         const r = next === 'songs' ? await ytCall('findPage', q, 'songs') : await ytCall('findPage', q, fMore, next);
         next = r.next;
-        const seen = new Set(view.rows.map(x => x.uri || x.id)), before = view.rows.length;
-        view.rows.push(...r.items.map(ytItem).filter(x => x && x.type === kind && !seen.has(x.uri || x.id) && seen.add(x.uri || x.id)));
+        const before = view.rows.length;
+        addNew(r.items);
         if (view.rows.length === before) { next = null; libStatus('Nothing more found.'); }
         else libStatus(view.rows.length + ' results.');
       } catch (e) { libStatus('Could not load more: ' + e.message); }

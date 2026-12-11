@@ -154,7 +154,7 @@ async function reqSlot(bulk) {
     await sleep(Math.max(25, gap));
   }
 }
-async function api(path, { method = 'GET', body, bulk = false, cache = 0 } = {}, attempt = 0) {
+async function api(path, { method = 'GET', body, bulk = false, cache = 0, webApi = false } = {}, attempt = 0) {
   // YouTube Music mode: Spotify is never asked for anything
   if (YT.on) throw Object.assign(new Error('not available with YouTube Music'), { status: 0, ytm: true });
   // Spotify Free mode: reads and edits go through the open.spotify.com web session (no Client ID)
@@ -165,13 +165,14 @@ async function api(path, { method = 'GET', body, bulk = false, cache = 0 } = {},
     if (c && Date.now() - c.at < cache) return c.j;
   }
   // heavy reads: through the Spotify web session when it's there (no Web API request at all)
-  if (method === 'GET' && attempt === 0 && SPW.on) {
+  if (method === 'GET' && attempt === 0 && SPW.on && !webApi) {
     try { const j = await spwRoute(path); if (j) { if (cache) saveAnswer(path, j); return j; } }
     catch (e) {
       SPW.fails++; console.log('[spw]', reqKey(path), e.message);
       if (/signed out|not signed in|429/.test(e.message)) { SPW.ok = false; SPW.checked = Date.now(); }   // (a minute on the Web API, then it looks again)
     }
   }
+  if (method === 'GET' && /\/search\?.*\blimit=25\b/.test(path)) return searchInParts(path, cache);
   const key = reqKey(path);
   const held = (REQ.keyPause[key] || 0) - Date.now();
   if (held > 0) {   // Spotify told us to leave this kind of request alone for a while
@@ -214,6 +215,31 @@ async function api(path, { method = 'GET', body, bulk = false, cache = 0 } = {},
   }
   if (REQ.keyPause[key]) { delete REQ.keyPause[key]; LS.set('reqPause', REQ.keyPause); }
   if (cache && method === 'GET' && j) saveAnswer(path, j);
+  return j;
+}
+
+/* A search page of 25 results from Spotify's Web API, which gives apps like this only 10 at a
+   time: 10 + 10 + 5, one after the other, and no further than there are results. (The Spotify web
+   session gives all 25 in one request; this is only used without it.) */
+async function searchInParts(path, cache) {
+  const u = new URL(path.startsWith('http') ? path : API + path), name = u.searchParams.get('type') + 's';
+  const from = +u.searchParams.get('offset') || 0, to = from + 25;
+  let at = from, out = null, more = true, broke = false;
+  while (more && at < to) {
+    const n = Math.min(10, to - at);
+    u.searchParams.set('limit', n); u.searchParams.set('offset', at);
+    let part;
+    // (a later part that fails: what's here already is shown, and More goes on from there)
+    try { part = (await api(u.href, { webApi: true }))?.[name]; } catch (e) { if (!out) throw e; broke = true; break; }
+    if (!part) break;
+    if (out) out.items.push(...(part.items || [])); else out = { ...part, items: [...(part.items || [])], offset: from, limit: 25 };
+    at += n; more = !!part.next;
+  }
+  if (!out) return { [name]: { items: [], total: 0, offset: from, limit: 25, next: null } };
+  u.searchParams.set('limit', 25); u.searchParams.set('offset', at);
+  out.next = more ? u.href : null;
+  const j = { [name]: out };
+  if (cache && !broke) saveAnswer(path, j);
   return j;
 }
 
@@ -1126,7 +1152,7 @@ function renderTreeHead() {
 const DC_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52c-.21.38-.45.87-.61 1.25a18.3 18.3 0 0 0-5.49 0c-.16-.38-.4-.87-.62-1.25a19.7 19.7 0 0 0-4.88 1.52C.53 9.05-.32 13.58.1 18.06a19.9 19.9 0 0 0 6.07 3.06c.49-.67.93-1.38 1.3-2.12-.71-.27-1.4-.6-2.04-.98.17-.13.34-.26.5-.4 3.93 1.8 8.18 1.8 12.06 0 .16.14.33.27.5.4-.65.38-1.33.71-2.04.98.37.74.81 1.45 1.3 2.12a19.8 19.8 0 0 0 6.07-3.06c.5-5.18-.84-9.67-3.55-13.69zM8.02 15.33c-1.18 0-2.16-1.09-2.16-2.42s.96-2.42 2.16-2.42 2.18 1.1 2.16 2.42c0 1.33-.96 2.42-2.16 2.42zm7.98 0c-1.18 0-2.16-1.09-2.16-2.42s.95-2.42 2.16-2.42 2.18 1.1 2.16 2.42c0 1.33-.95 2.42-2.16 2.42z"/></svg>';
 function thToggles() {
   return `<button class="btn sm th-tog${isShown('eq') ? ' on' : ''}" id="tog-eq" title="Up Next (the play queue)"><i></i>UP</button>` +
-    `<button class="btn sm th-tog${DCA.on ? ' on' : ''}" id="tog-dc" title="Discord: show what you're listening to"><i></i>${DC_ICON}</button>` +
+    `<button class="btn sm th-tog${DCA.on && !dcOff() ? ' on' : ''}" id="tog-dc"${dcOff() ? ' disabled' : ''} title="${dcOff() ? 'Discord activity is not available with Spotify Free' : "Discord: show what you're listening to"}"><i></i>${DC_ICON}</button>` +
     // Spotify only: the crown switches Spotify Premium (lit) and Spotify Free
     (YT.on || !window.desktop?.spw ? '' : `<button class="btn sm th-tog${spPremium() ? ' on' : ''}" id="tog-sp" title="${spPremium() ? 'Spotify Premium: click for Spotify Free (no Premium needed)' : 'Spotify Free: click for Spotify Premium'}"><i></i>${CROWN_ICON}</button>`);
 }
@@ -1335,7 +1361,10 @@ async function loadMore() {
   if (L.view?.onMore) return L.view.onMore();   // YouTube Music's Discover: more of the selected section
   const v = L.view; if (!v?.next) return;
   $('#lib-more').disabled = true;
-  try { const j = v.pick(await api(v.next, { cache: v.cache })); v.rows.push(...(j.items || []).map((it, i) => v.map(it, (j.offset || 0) + i)).filter(Boolean)); v.next = j.next; if (v.node?.startsWith('pl:')) savePlaylistPart(v); }
+  try { const j = v.pick(await api(v.next, { cache: v.cache })); const add = (j.items || []).map((it, i) => v.map(it, (j.offset || 0) + i)).filter(Boolean);
+    // (search: Spotify sometimes sends a result again on the next page)
+    const seen = new Set(v.search ? v.rows.map(r => r.uri) : []);
+    v.rows.push(...add.filter(r => !v.search || !r.uri || (!seen.has(r.uri) && seen.add(r.uri)))); v.next = j.next; if (v.node?.startsWith('pl:')) savePlaylistPart(v); }
   catch (e) { libStatus('Error: ' + e.message); }
   if (L.view === v) renderView();
 }
@@ -1533,6 +1562,7 @@ function openAlbum(a, node) {
   return loadPaged({ node, kind: 'track', title: a.name, sub: [a.artist, a.year].filter(Boolean).join(' - '), img: a.img, ctx: a.uri, cache: 90 * DAY },
     `/albums/${a.id}/tracks?limit=50`, t => mapTrack(t, { album: a.name, albumId: a.id, ctx: a.uri, img: a.img }));
 }
+// 25 results at a time; More adds the next 25
 function runSearch(q, push = true) {
   q = (q || '').trim(); if (!q) return;
   L.q = q; L.node = 'search'; renderTree();
@@ -1541,8 +1571,8 @@ function runSearch(q, push = true) {
   const map = { track: t => mapTrack(t), artist: mapArtist, album: mapAlbum, playlist: mapPlaylist, show: mapShow }[L.tab];
   if (!push && L.view) L.view = null;
   return loadPaged({
-    kind: L.tab, title: `Search: ${q}`, sub: types[L.tab], tabs: Object.entries(types), cache: DAY,
-  }, `/search?q=${encodeURIComponent(q)}&type=${L.tab}&limit=10${L.tab === 'show' ? '&market=from_token' : ''}`, map, j => j[L.tab + 's'] || { items: [] });
+    kind: L.tab, title: `Search: ${q}`, sub: types[L.tab], tabs: Object.entries(types), cache: DAY, search: true,
+  }, `/search?q=${encodeURIComponent(q)}&type=${L.tab}&limit=25${L.tab === 'show' ? '&market=from_token' : ''}`, map, j => j[L.tab + 's'] || { items: [] });
 }
 /* Discover new music: shown as a grid of covers. The last mix is kept, so opening it again (and
    at start, where it opens first) costs no requests; New mix makes a fresh one (4 searches). */
@@ -2300,7 +2330,7 @@ function mainMenu(e) {
     ['Open file(s)...', () => typeof lfOpenFiles === 'function' && lfOpenFiles()],
     ['Add folder...', () => typeof lfAddFolder === 'function' && lfAddFolder()],
     // (also the library header's Discord button)
-    ...(!(typeof locOn === 'function' && locOn()) ? [{ label: 'Discord: show what I am listening to', check: !!DCA.on, fn: () => toggleDiscord() }] : []),
+    ...(!(typeof locOn === 'function' && locOn()) ? [{ label: 'Discord: show what I am listening to', check: DCA.on && !dcOff(), disabled: dcOff(), fn: () => toggleDiscord() }] : []),
     '-',
     { label: 'Size', sub: () => {
       const cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--z')) || 1;
@@ -5815,7 +5845,9 @@ const DCA = { on: LS.get('discord', false), last: '', sentAt: 0, warned: '', cle
 const DC_LOGO = 'https://raw.githubusercontent.com/mixooo/Soranix/main/icons/';
 const DC_LOGOS = { spotify: DC_LOGO + 'discord-spotify.png', ytm: DC_LOGO + 'discord-ytm.png', sc: DC_LOGO + 'discord-sc.png' };
 const dcSvc = () => (YT.on ? YT.svc : 'spotify');
-const dcAppId = () => String(LS.get('discordApps', {})[dcSvc()] || '').trim();
+// Spotify Free: no Discord activity (its button is off); the setting is kept for Premium and the other services
+const dcOff = () => typeof spfOn === 'function' && spfOn();
+const dcAppId = () => (dcOff() ? '' : String(LS.get('discordApps', {})[dcSvc()] || '').trim());
 function dcActivity() {
   const t = S.track;
   if (!t || S.paused || S.stopped) return null;
@@ -5853,6 +5885,7 @@ async function dcUpdate(force = false) {
 setInterval(() => dcUpdate(false), 2000);
 function toggleDiscord() {
   if (!window.desktop?.discord) return showMsg('DISCORD ACTIVITY NEEDS THE DESKTOP APP', 2500);
+  if (dcOff()) return showMsg('DISCORD ACTIVITY IS NOT AVAILABLE WITH SPOTIFY FREE', 3000);
   if (!DCA.on && !dcAppId()) { showMsg(`ADD THE DISCORD APP ID FOR ${SVC_NAME[dcSvc()].toUpperCase()} FIRST`, 3000); return discordSettings(); }
   DCA.on = !DCA.on; LS.set('discord', DCA.on);
   $('#tog-dc')?.classList.toggle('on', DCA.on);
