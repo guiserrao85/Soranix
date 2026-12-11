@@ -2333,6 +2333,7 @@ function settingsItems() {
     { label: 'Song popup (cover and name in the screen corner when the song changes)', check: LS.get('songPopup', false), disabled: !window.desktop?.songPopup, fn: () => setSongExtra('songPopup', !LS.get('songPopup', false), LS.get('songPopup', false) ? 'SONG POPUP: OFF' : 'SONG POPUP: ON') },
     { label: 'Resume where you left off (Play picks up the last song at the same second)', check: LS.get('resume', false), fn: () => { const on = !LS.get('resume', false); LS.set('resume', on); if (!on) { LS.del('resumeAt'); S.cue = null; } else resumeTick(true); showMsg(on ? 'RESUME: ON' : 'RESUME: OFF', 2000); } },
     { label: 'Sound output' + (LS.get('audioOut', '') ? ': ' + LS.get('audioOut', '') : ': system default'), disabled: !window.desktop?.audioOut, sub: audioOutItems },
+    { label: 'Startup sound' + (LS.get('startSound', false) && LS.get('startSoundName', '') ? ': ' + LS.get('startSoundName', '') : ': off'), disabled: !window.desktop?.startupSound, sub: startupSoundItems },
     { label: `Global hotkeys (${keyName(GK.got.toggle) || 'Ctrl+Alt+Space'}, Ctrl+Alt+arrows), also in games`, check: LS.get('globalKeys', false), disabled: !window.desktop?.globalKeys, fn: () => setGlobalKeys(!LS.get('globalKeys', false)) },
     { label: 'Song covers in the library lists', check: rowArt(), fn: () => setRowArt(!rowArt()) },
     { label: 'Lyrics on the MilkDrop visualizer', check: VL.on, fn: () => setVisLyrics(!VL.on) },
@@ -2420,6 +2421,7 @@ async function boot() {
   renderStatus();
   skinStart();   // the skin you wear (main menu > Skins): before Choose your music, so it wears it too
   songExtrasStart();   // Settings > Song on the taskbar button / Song popup
+  startupSound();      // Settings > Startup sound
   requestAnimationFrame(frame);
   const p = new URLSearchParams(location.search);
   // Spotify or YouTube Music (coming back from Spotify's login page: Spotify, of course)
@@ -7131,6 +7133,51 @@ function resumeCuePlay() {
 
 /* Settings > Sound output: which speakers or headphones Soranix plays to. Kept by name: each
    frame that plays (Spotify's player, YouTube Music, this page) finds that device itself. */
+/* Settings > Startup sound: a sound file of your own (none comes with Soranix), played once when
+   Soranix starts, at the player's volume and on Settings > Sound output. Not when the player
+   restarts to switch services (sessionStorage lasts through those reloads, not a new start). */
+async function startupSound(test = false) {
+  if (!window.desktop?.startupSound) return;
+  if (!test) {
+    if (!LS.get('startSound', false) || sessionStorage.getItem('sxStartSound')) return;
+    sessionStorage.setItem('sxStartSound', '1');
+  }
+  const s = await window.desktop.startupSound('get').catch(() => null);
+  if (!s?.data) { if (test) showMsg('NO STARTUP SOUND PICKED YET', 2000); return; }
+  const url = URL.createObjectURL(new Blob([s.data], { type: s.mime }));
+  const a = new Audio(url);
+  a.volume = Math.max(0, Math.min(1, (Number(S.vol) || 0) / 100));
+  const out = LS.get('audioOut', '');
+  if (out && a.setSinkId) {
+    try { const d = (await navigator.mediaDevices.enumerateDevices()).find(x => x.kind === 'audiooutput' && x.label === out); if (d) await a.setSinkId(d.deviceId); } catch {}
+  }
+  a.onended = a.onerror = () => URL.revokeObjectURL(url);
+  a.play().catch(() => {});
+}
+function startupSoundItems() {
+  const on = LS.get('startSound', false), name = LS.get('startSoundName', '');
+  const pick = async () => {
+    let r;
+    try { r = await window.desktop.startupSound('pick'); }
+    catch (e) { return showMsg('STARTUP SOUND: ' + String(e.message).replace(/^Error invoking remote method '[\w-]+': (Error: )?/, '').toUpperCase(), 4000); }
+    if (!r) return;
+    LS.set('startSoundName', r.name); LS.set('startSound', true);
+    showMsg('STARTUP SOUND: ' + r.name.toUpperCase(), 2500);
+    startupSound(true);
+  };
+  return [
+    { label: 'Off', check: !on || !name, fn: () => { LS.set('startSound', false); showMsg('STARTUP SOUND OFF', 2000); } },
+    { label: name ? 'On: ' + name : 'On (pick a sound file first)', check: on && !!name, disabled: !name, fn: () => { LS.set('startSound', true); showMsg('STARTUP SOUND ON', 2000); } },
+    '-',
+    { label: 'Pick a sound file...', fn: pick },
+    { label: 'Listen to it', disabled: !name, fn: () => startupSound(true) },
+    { label: 'Remove the sound file', disabled: !name, fn: async () => {
+      await window.desktop.startupSound('clear').catch(() => {});
+      LS.del('startSoundName'); LS.set('startSound', false);
+      showMsg('STARTUP SOUND REMOVED', 2000);
+    } },
+  ];
+}
 async function audioOutItems() {
   let outs = [];
   try { outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput' && d.label && !/^(default|communications)$/.test(d.deviceId)); } catch {}
