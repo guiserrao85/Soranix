@@ -97,9 +97,9 @@ Media keys and the system's now-playing controls work on all three.
    - Name and description: anything you like.
    - **Redirect URI**: `http://127.0.0.1:8888/` (exactly like this), then **Add**.
    - Tick **Web API** and **Web Playback SDK**, then save.
-2. Open the app's **Settings** and copy the **Client ID**.
-3. Start Soranix, paste the Client ID in the library window and click **Connect**. You log in on Spotify's own page; Soranix never sees your password.
-4. Getting a "403" error? In the dashboard, open **User Management** and add the email of the Spotify account you log in with.
+2. In the app, open **User Management** and add the name and email of every Spotify account you'll sign in to Soranix with, your own included. Spotify refuses any account that isn't on this list ("The user is not registered for this application", a 403 error).
+3. Open the app's **Settings** and copy the **Client ID**.
+4. Start Soranix, paste the Client ID in the library window and click **Connect**. You log in on Spotify's own page; Soranix never sees your password. If the page goes straight to **Agree** with an account you didn't mean, click **Not you?** to sign in with another.
 
 Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in third-party apps). Without Premium, use Spotify Free above.
 
