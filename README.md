@@ -305,6 +305,8 @@ npm ci
 npx electron-builder@26.18.0 --mac     # or --linux; files land in dist/
 ```
 
+**Packaging Soranix for a Linux distribution:** put an empty file named `package-manager` next to `main.js` (in `resources/app`). Soranix then leaves updates to the package manager: it doesn't check GitHub for new versions, and Settings says so.
+
 **Project layout**
 
 | Path | What it is |
