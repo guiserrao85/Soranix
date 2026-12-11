@@ -1,6 +1,6 @@
 # Soranix
 
-**A classic-style desktop music player for Spotify (Premium or free), YouTube Music, SoundCloud and your own music files on Windows, now also on Linux (test build).**
+**A classic-style desktop music player for Spotify (Premium or free), YouTube Music, SoundCloud, your own Navidrome server and your own music files on Windows, now also on Linux (test build).**
 Skinned, dockable windows, a real playlist editor, MilkDrop-style visuals, synced lyrics, song comments in IRC style, playlists that mix songs from every service, downloads, a Discord "Listening to" activity, Last.fm scrobbling, and a design built around one goal: use as few Spotify requests as possible, so you don't hit Spotify's cooldowns.
 
 **Spotify mode** (green), with the default skin: player, equalizer, playlist, library, Now Playing and the new Visualizer window:
@@ -27,7 +27,7 @@ Skinned, dockable windows, a real playlist editor, MilkDrop-style visuals, synce
 
 ![Soranix as a Local player: My music lists the songs of a music folder with their covers, the playlist holds two albums, and Now Playing shows the cover and synced lyrics from an .lrc file](docs/screenshots/local-player.png)
 
-> Unofficial, fan-made project. Not made, endorsed or supported by Spotify, YouTube, SoundCloud, Discord or Last.fm. "Spotify" is a trademark of Spotify AB; "YouTube Music" is a trademark of Google LLC; "SoundCloud" is a trademark of SoundCloud Global Limited & Co. KG; "Discord" is a trademark of Discord Inc.; "Last.fm" is a trademark of Last.fm Ltd.
+> Unofficial, fan-made project. Not made, endorsed or supported by Spotify, YouTube, SoundCloud, Navidrome, Discord or Last.fm. "Spotify" is a trademark of Spotify AB; "YouTube Music" is a trademark of Google LLC; "SoundCloud" is a trademark of SoundCloud Global Limited & Co. KG; "Discord" is a trademark of Discord Inc.; "Last.fm" is a trademark of Last.fm Ltd.
 
 ## Download
 
@@ -109,6 +109,8 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 
 **SoundCloud needs no setup either:** pick **SoundCloud**; searching, Discover and playing work right away. For your Likes and playlists, use **Sign in to SoundCloud** in the library: SoundCloud's own sign-in page opens in a window, and once you're in, Soranix keeps the login fresh by itself. SoundCloud's bot check sometimes refuses sign-ins from some networks; then use **Sign in with authorized token** instead: open soundcloud.com in Firefox or Chrome, signed in, press F12 and copy the value of the `oauth_token` cookie (Firefox: Storage > Cookies; Chrome: Application > Cookies), then paste it into Soranix. It stays on your PC, is only sent to SoundCloud, and lasts about a day; Log out removes it.
 
+**Navidrome:** pick **Navidrome**, then enter your server's address, your user name and password. Works with any Subsonic / OpenSubsonic server. The password is never saved: Soranix keeps only a login token, encrypted on your PC.
+
 **Last.fm (optional):** **Settings (Ctrl+P) > Last.fm > Connect to Last.fm...** explains the steps: make a free Last.fm API account once, paste its API key and shared secret, then allow Soranix on Last.fm's page in your browser.
 
 ## Features
@@ -122,11 +124,19 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - Windows always open where you can see them: one that would open off-screen or between two monitors opens in the middle of the player's screen.
 - Long menus (lots of playlists) scroll by themselves when you hover near their top or bottom edge, or with the mouse wheel.
 - **Mini mode**: just the player bar, out of the way.
+- **Options menu**: the **O** on the player's left edge opens the main settings, skins, time elapsed / remaining, always on top, double size, repeat and shuffle. The O A I D V letters light up while they're on.
+- **Resume where you left off** (Settings): after a restart, press Play and the last song picks up where it stopped.
+- **Sound output** (Settings): play on any speakers or headphones, not just Windows' default.
+- **Startup sound** (Settings): pick any sound file of your own and Soranix plays it once each time it starts, at your volume and on your sound output, like the intro classic players greeted you with. No sound comes with Soranix. Want the classic Winamp llama intro? It's `demo.mp3` ("Llama Whippin' Intro" by DJ Mike Llama), which came in the program folder of every classic Winamp install; [notpeter/winamp-demo](https://github.com/notpeter/winamp-demo) lists its versions.
+- **Song popup** (Settings): a small note with the cover in the corner of the screen when a new song starts.
+- **Song on the taskbar button** (Settings): the song's name and progress on Soranix's taskbar button.
 
 <p align="center"><img src="docs/screenshots/mini-mode.png" alt="Soranix in mini mode" width="440"></p>
 
 **Skins and equalizer**
 - Classic Winamp skins (`.wsz`): drop one in or pick it from the skin menu. The player, equalizer, playlist, library and every other window follow it. **Default skin** goes back.
+- **Built-in skins:** new installs start with the **Classic** skin. Also included: Classic Amber, Classic Cherry, Classic Emerald, Bento Classified and Nucleo NLog.
+- With a skin on, the logo keeps its service's colour (green Spotify, red YouTube Music, orange SoundCloud, cyan Local, violet Navidrome), and the library's and Now Playing's buttons wear the skin's colours.
 - A 10-band **equalizer** with presets (Classical, Club, Dance, Full Bass and more), in its own window.
 
 **Visualizer window (new)**
@@ -165,6 +175,7 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - Sign in with any Spotify account, free ones too. Your library, playlists, podcasts, artists and search come from Spotify's web player; each song plays from YouTube Music.
 - Each song is matched on YouTube Music by title, artist and length. Wrong one? Song info > **Wrong song? Pick another** fixes it for good.
 - Your changes save on Spotify: like and unlike, add songs to a playlist (also by dragging a song onto it), remove songs, drag to reorder, create and delete playlists, save other people's.
+- The **crown** button in the library (next to Discord) switches between Spotify Premium (lit) and Spotify Free in one click, without signing in again.
 
 **Local player: your own music files**
 - MP3, FLAC, M4A, OGG / Opus and WAV, with their tags, covers (embedded, or `cover.jpg` / `folder.jpg`) and lyrics (an `.lrc` file next to the song, or lyrics in the file).
@@ -184,7 +195,8 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - The download tools ([yt-dlp](https://github.com/yt-dlp/yt-dlp) and ffmpeg) aren't included: the first download fetches them from their official releases and checks their fingerprints.
 
 **YouTube Music (in test)**
-- Pick Spotify or YouTube Music at start, or switch any time with the logo. The whole skin turns red in YouTube Music mode.
+- Pick a service at start, or switch any time with the logo. The whole skin turns red in YouTube Music mode.
+- **Settings > Music service > Show in the logo's switch** picks which services the logo's switch shows (all of them unless you choose).
 - Same windows and controls: playlist, Up Next, queue, Now Playing, lyrics, mini mode, media keys and hotkeys.
 - No ads. Discover (YouTube Music's picks for you), search with All / Songs / Videos / Albums / Artists / Playlists filters, Liked music and your playlists.
 - Always the audio version of a song; **Video** in Now Playing shows the music video instead of the cover.
@@ -197,6 +209,14 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - Right-click a song to like it or add it to one of your SoundCloud playlists; right-click an album, artist or playlist to play, queue or add it without opening it.
 - Songs only on SoundCloud Go+ are marked "(Go+)" and skipped. If SoundCloud asks to check you're human, **Verify SoundCloud** appears in the library.
 
+**Navidrome (your own server)**
+- Play the music on your own Navidrome (or any Subsonic / OpenSubsonic) server, with the skin in violet. Same windows and controls as the other services.
+- Search (songs, albums, artists), Discover (album lists, random songs), albums, artists, Starred songs / albums / artists, and your playlists: create, add, remove, reorder, rename, public / private, delete.
+- Star and unstar songs, albums and artists. Plays are scrobbled to your server.
+- Lyrics: your server's timed lyrics first, then LRCLIB, then the server's plain lyrics.
+- **Download** copies the original file from your server, tags and cover included (no yt-dlp or ffmpeg needed).
+- Thanks to **seegerd89**.
+
 **Artists (YouTube Music and SoundCloud)**
 - Clicking an artist opens the artist window with a Wikipedia bio, details and links (MusicBrainz), looked up by name.
 
@@ -205,10 +225,10 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - One-time setup in **Settings > Discord activity...**: make a Discord application per service in Discord's Developer Portal (named "YouTube Music" / "SoundCloud", which is what the title shows) and paste its Application ID. For Spotify, Discord already shows your listening by itself when Spotify is connected in Discord.
 
 **Last.fm scrobbling**
-- Songs you play on any of the three services are added to your Last.fm profile: "now playing" when a song starts, a scrobble once you've heard half of it (or 4 minutes). Podcasts and songs under 30 seconds don't count. Offline, scrobbles wait and are sent later.
+- Songs you play on any service are added to your Last.fm profile: "now playing" when a song starts, a scrobble once you've heard half of it (or 4 minutes). Podcasts and songs under 30 seconds don't count. Offline, scrobbles wait and are sent later.
 
 **Mixed playlists**
-- The playlist window shows each song in its service's colour: Spotify green, YouTube Music red, SoundCloud orange. Drag songs in from the library or Discover.
+- The playlist window shows each song in its service's colour: Spotify green, YouTube Music red, SoundCloud orange, Navidrome violet. Drag songs in from the library or Discover.
 - **MY LISTS** (next to LIST OPTS): your own lists, saved on your PC, with songs from every service (and your own files) side by side.
 - When the next song is from the other service, Soranix switches over by itself, usually in under a second. Your open windows stay open.
 
@@ -242,6 +262,8 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 | Create a new playlist | `Ctrl + N` |
 | Back / forward in the library | `Alt + ←` / `Alt + →` |
 | Settings | `Ctrl + P` |
+| Time elapsed / remaining | `Ctrl + T` |
+| Double size | `Ctrl + D` |
 | Classic keys | `Z` previous, `X` play, `C` pause, `V` stop, `B` next, `S` shuffle, `R` repeat, `L` library |
 
 While you're typing in a box (search, a playlist name, a dialog), keys go to the box. The only exceptions are `Ctrl + K`, `Ctrl + L` and `Ctrl + F`, which just move you to the search box.
@@ -281,6 +303,7 @@ Saved copies take very little space (well under 1 MB for a typical library). Any
 - Songs of other people's Spotify playlists come from Spotify's public embed player page (open.spotify.com/embed); nothing about you is sent with it.
 - Spotify Free signs in on open.spotify.com in a hidden Soranix window, with Spotify's own sign-in page (Soranix never sees your password). Your library is read there, and each song is looked up on YouTube Music by its title and artist.
 - The Local player reads only the folders and files you pick, and makes no requests at all (lyrics fall back to LRCLIB only when a song has no `.lrc` or lyrics of its own).
+- Navidrome talks only to the server you enter. Your password is never saved: only the server, user name and a login token (salt + hash), encrypted with Windows' own protection.
 - Song comments are read from the playing song's YouTube or SoundCloud page. Likes and posts are only sent when you press them, with your own account.
 - Downloads: the first one fetches yt-dlp and ffmpeg from their official GitHub releases; songs then come from YouTube Music or SoundCloud.
 
@@ -316,6 +339,8 @@ npx electron-builder@26.18.0 --mac     # or --linux; files land in dist/
 | `ytm-bridge.js`, `ytm-preload.js` | Run inside the hidden YouTube Music window: player control, YouTube Music's own API, ad removal |
 | `spf.js`, `spw-preload.js` | Spotify Free: the library through the hidden open.spotify.com web session, sound from YouTube Music |
 | `local.js`, `local-tags.js` | Local player: My music, playback of your files, and the tag / cover / lyrics reader |
+| `navidrome.js`, `navidrome-main.js` | Navidrome: the player side, and the Subsonic client in the main process |
+| `skins/` | The built-in skins and their credits |
 | `chat.js` | Song comments in IRC style (SoundCloud and YouTube Music) |
 | `downloads.js`, `import-dl.js` | Downloads (yt-dlp and ffmpeg) and playlist import |
 | `index.html`, `style.css` | Windows and theme |

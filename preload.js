@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('desktop', {
   songPopup: s => ipcRenderer.send('song-popup', s),
   // Settings > Sound output: a device's name, '' = the system's
   audioOut: name => ipcRenderer.invoke('audio-out', String(name || '')),
+  // Settings > Startup sound: 'pick' | 'clear' | 'get'
+  startupSound: fn => ipcRenderer.invoke('startup-sound', String(fn || '')),
   // YouTube Music (test): controls the hidden YouTube Music window
   ytm: (fn, args) => ipcRenderer.invoke('ytm', fn, args || []),
   onYtm: cb => ipcRenderer.on('ytm-event', (_e, m) => cb(m)),
