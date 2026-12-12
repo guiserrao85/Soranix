@@ -1,6 +1,6 @@
 # Soranix
 
-**A classic-style desktop music player for Spotify (Premium or free), YouTube Music, SoundCloud, your own Navidrome server and your own music files on Windows, now also on Linux (test build).**
+**A classic-style desktop music player for Spotify (Premium or free), YouTube Music, SoundCloud, your own Plex or Navidrome server and your own music files on Windows, now also on Mac and Linux (test builds).**
 Skinned, dockable windows, a real playlist editor, MilkDrop-style visuals, synced lyrics, song comments in IRC style, playlists that mix songs from every service, downloads, a Discord "Listening to" activity, Last.fm scrobbling, and a design built around one goal: use as few Spotify requests as possible, so you don't hit Spotify's cooldowns.
 
 **Spotify mode** (green), with the default skin: player, equalizer, playlist, library, Now Playing and the new Visualizer window:
@@ -15,6 +15,14 @@ Skinned, dockable windows, a real playlist editor, MilkDrop-style visuals, synce
 
 ![Soranix in SoundCloud mode: the same windows in orange, with a SoundCloud search open in the library](docs/screenshots/soundcloud.png)
 
+**Plex mode** (orange and black): the music on your own Plex Media Server.
+
+![Soranix in Plex mode: the same windows in gold, with Discover showing album covers from a Plex server, and Now Playing with the cover and synced lyrics](docs/screenshots/plex.png)
+
+**Navidrome mode** (violet): the music on your own Navidrome (or any Subsonic) server.
+
+![Soranix in Navidrome mode: the same windows in violet, with the starred songs of a Navidrome server in the library, and Now Playing with the cover and synced lyrics](docs/screenshots/navidrome.png)
+
 **Classic skins:** load any Winamp `.wsz` skin and every window wears it (here: Winamp5 Classified).
 
 ![Soranix wearing a classic Winamp skin](docs/screenshots/skin.png)
@@ -27,7 +35,7 @@ Skinned, dockable windows, a real playlist editor, MilkDrop-style visuals, synce
 
 ![Soranix as a Local player: My music lists the songs of a music folder with their covers, the playlist holds two albums, and Now Playing shows the cover and synced lyrics from an .lrc file](docs/screenshots/local-player.png)
 
-> Unofficial, fan-made project. Not made, endorsed or supported by Spotify, YouTube, SoundCloud, Navidrome, Discord or Last.fm. "Spotify" is a trademark of Spotify AB; "YouTube Music" is a trademark of Google LLC; "SoundCloud" is a trademark of SoundCloud Global Limited & Co. KG; "Discord" is a trademark of Discord Inc.; "Last.fm" is a trademark of Last.fm Ltd.
+> Unofficial, fan-made project. Not made, endorsed or supported by Spotify, YouTube, SoundCloud, Plex, Navidrome, Discord or Last.fm. "Spotify" is a trademark of Spotify AB; "YouTube Music" is a trademark of Google LLC; "SoundCloud" is a trademark of SoundCloud Global Limited & Co. KG; "Discord" is a trademark of Discord Inc.; "Last.fm" is a trademark of Last.fm Ltd.
 
 ## Download
 
@@ -36,6 +44,8 @@ Everything is on the [Releases page](../../releases/latest).
 | System | File |
 |---|---|
 | Windows | `Soranix-<version>.msi` |
+| Mac, Apple Silicon (M1 or newer) | `Soranix-<version>-arm64.dmg` |
+| Mac, Intel | `Soranix-<version>-x64.dmg` |
 | Ubuntu / Debian / Mint | `soranix_<version>_amd64.deb` |
 | Other Linux (x64) | `Soranix-<version>-x86_64.AppImage` |
 
@@ -48,18 +58,13 @@ Download the `.msi` and run it.
 - A newer MSI upgrades the installed copy. Uninstalling keeps your login and settings (`%APPDATA%\Soranix`).
 - **Updates:** from version 1.0.327 on, Soranix checks this repo's Releases twice a day and **asks before installing** anything. When you press **Install**, it downloads the new MSI, checks its SHA-256 fingerprint against the one published with the release, then closes, updates and starts again. **Settings > Check for updates** checks right away.
 
-### Mac (on hold)
-
-There is no Mac download for the current version yet. When there is one:
+### Mac (test build)
 
 1. Open the `.dmg` and drag **Soranix** to **Applications**.
 2. The app isn't signed by Apple yet, so run this once in Terminal:
    ```
    xattr -cr /Applications/Soranix.app
    ```
-
-> [!WARNING]
-> Spotify doesn't play in the Mac build yet. It still needs the castLabs VMP signature.
 
 ### Linux (test build)
 
@@ -109,6 +114,8 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 
 **SoundCloud needs no setup either:** pick **SoundCloud**; searching, Discover and playing work right away. For your Likes and playlists, use **Sign in to SoundCloud** in the library: SoundCloud's own sign-in page opens in a window, and once you're in, Soranix keeps the login fresh by itself. SoundCloud's bot check sometimes refuses sign-ins from some networks; then use **Sign in with authorized token** instead: open soundcloud.com in Firefox or Chrome, signed in, press F12 and copy the value of the `oauth_token` cookie (Firefox: Storage > Cookies; Chrome: Application > Cookies), then paste it into Soranix. It stays on your PC, is only sent to SoundCloud, and lasts about a day; Log out removes it.
 
+**Plex:** pick **Plex**, then **Sign in with Plex.tv** in the library. Plex's own page opens in your browser, and Soranix finds your server by itself. You need a Plex Media Server with a Music library. If it isn't found, use **Connect with Server URL & Token** instead.
+
 **Navidrome:** pick **Navidrome**, then enter your server's address, your user name and password. Works with any Subsonic / OpenSubsonic server. The password is never saved: Soranix keeps only a login token, encrypted on your PC.
 
 **Last.fm (optional):** **Settings (Ctrl+P) > Last.fm > Connect to Last.fm...** explains the steps: make a free Last.fm API account once, paste its API key and shared secret, then allow Soranix on Last.fm's page in your browser.
@@ -136,7 +143,7 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 **Skins and equalizer**
 - Classic Winamp skins (`.wsz`): drop one in or pick it from the skin menu. The player, equalizer, playlist, library and every other window follow it. **Default skin** goes back.
 - **Built-in skins:** new installs start with the **Classic** skin. Also included: Classic Amber, Classic Cherry, Classic Emerald, Bento Classified and Nucleo NLog.
-- With a skin on, the logo keeps its service's colour (green Spotify, red YouTube Music, orange SoundCloud, cyan Local, violet Navidrome), and the library's and Now Playing's buttons wear the skin's colours.
+- With a skin on, the logo keeps its service's colour (green Spotify, red YouTube Music, orange SoundCloud, cyan Local, violet Navidrome, orange and black Plex), and the library's and Now Playing's buttons wear the skin's colours.
 - A 10-band **equalizer** with presets (Classical, Club, Dance, Full Bass and more), in its own window.
 
 **Visualizer window (new)**
@@ -209,6 +216,14 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - Right-click a song to like it or add it to one of your SoundCloud playlists; right-click an album, artist or playlist to play, queue or add it without opening it.
 - Songs only on SoundCloud Go+ are marked "(Go+)" and skipped. If SoundCloud asks to check you're human, **Verify SoundCloud** appears in the library.
 
+**Plex (your own server)**
+- Play the music on your own Plex Media Server, with the skin in orange and a half orange, half black logo. Same windows and controls as the other services.
+- Search (songs, albums, artists), Discover (recently added, recently played, most played, top rated and random albums), Top rated songs / albums / artists, and your playlists: create, add, remove, reorder, rename, delete.
+- Rate songs, albums and artists 5 stars, or clear the rating. Plays count on your server.
+- Lyrics: your server's timed lyrics first, then LRCLIB, then the server's plain lyrics.
+- **Download** copies the original file from your server (no yt-dlp or ffmpeg needed).
+- Thanks to **zubir2k**.
+
 **Navidrome (your own server)**
 - Play the music on your own Navidrome (or any Subsonic / OpenSubsonic) server, with the skin in violet. Same windows and controls as the other services.
 - Search (songs, albums, artists), Discover (album lists, random songs), albums, artists, Starred songs / albums / artists, and your playlists: create, add, remove, reorder, rename, public / private, delete.
@@ -228,7 +243,7 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - Songs you play on any service are added to your Last.fm profile: "now playing" when a song starts, a scrobble once you've heard half of it (or 4 minutes). Podcasts and songs under 30 seconds don't count. Offline, scrobbles wait and are sent later.
 
 **Mixed playlists**
-- The playlist window shows each song in its service's colour: Spotify green, YouTube Music red, SoundCloud orange, Navidrome violet. Drag songs in from the library or Discover.
+- The playlist window shows each song in its service's colour: Spotify green, YouTube Music red, SoundCloud orange, Plex gold, Navidrome violet. Drag songs in from the library or Discover.
 - **MY LISTS** (next to LIST OPTS): your own lists, saved on your PC, with songs from every service (and your own files) side by side.
 - When the next song is from the other service, Soranix switches over by itself, usually in under a second. Your open windows stay open.
 
@@ -303,6 +318,7 @@ Saved copies take very little space (well under 1 MB for a typical library). Any
 - Songs of other people's Spotify playlists come from Spotify's public embed player page (open.spotify.com/embed); nothing about you is sent with it.
 - Spotify Free signs in on open.spotify.com in a hidden Soranix window, with Spotify's own sign-in page (Soranix never sees your password). Your library is read there, and each song is looked up on YouTube Music by its title and artist.
 - The Local player reads only the folders and files you pick, and makes no requests at all (lyrics fall back to LRCLIB only when a song has no `.lrc` or lyrics of its own).
+- Plex talks to your own server, and to plex.tv to sign you in and find it. Soranix never sees your password: only the server's address, your name and a login token are saved, encrypted with your system's own protection.
 - Navidrome talks only to the server you enter. Your password is never saved: only the server, user name and a login token (salt + hash), encrypted with Windows' own protection.
 - Song comments are read from the playing song's YouTube or SoundCloud page. Likes and posts are only sent when you press them, with your own account.
 - Downloads: the first one fetches yt-dlp and ffmpeg from their official GitHub releases; songs then come from YouTube Music or SoundCloud.
@@ -352,6 +368,7 @@ lipo -create voice-arm64 voice-x86_64 -output helpers/voice-mac && rm voice-arm6
 | `spf.js`, `spw-preload.js` | Spotify Free: the library through the hidden open.spotify.com web session, sound from YouTube Music |
 | `local.js`, `local-tags.js` | Local player: My music, playback of your files, and the tag / cover / lyrics reader |
 | `navidrome.js`, `navidrome-main.js` | Navidrome: the player side, and the Subsonic client in the main process |
+| `plex.js`, `plex-main.js` | Plex: the player side, and the Plex client in the main process |
 | `skins/` | The built-in skins and their credits |
 | `chat.js` | Song comments in IRC style (SoundCloud and YouTube Music) |
 | `downloads.js`, `import-dl.js` | Downloads (yt-dlp and ffmpeg) and playlist import |
