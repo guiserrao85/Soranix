@@ -231,13 +231,12 @@ async function chooseService() {
 }
 function askService(saved, shown) {
   return new Promise(resolve => {
-    const list = Object.keys(SVC_CLS).filter(k => shown.includes(k)), tests = list.filter(k => k === 'ytm' || k === 'sc');
+    const list = Object.keys(SVC_CLS).filter(k => shown.includes(k));
     const { back, close } = svcDialog('Choose your music',
       `<div class="dlg-msg">What should Soranix play?</div>` +
       `<div class="svc-pick">` + list.map(k => `<button class="btn svc-btn ${SVC_CLS[k]}" data-s="${k}"${k === 'lf' ? ' title="Play local music files from your PC (no sign-in, no internet)"' : ''}><i class="svc-logo"></i>${svcName(k)}</button>`).join('') + `</div>` +
       `<label class="svc-remember"><input type="checkbox" data-r> Remember my choice (change it later in Settings)</label>` +
-      `<div class="svc-foot-row"><div class="dlg-note">${tests.length ? `${tests.map(svcName).join(' and ')} ${tests.length > 1 ? 'are tests: they' : 'is a test: it'} may have rough edges.` : ''}</div>` +
-      `<button class="btn sm" data-edit title="Choose which services show here and in the logo's switch">Edit services</button></div>`);
+      `<div class="svc-foot-row"><button class="btn sm" data-edit title="Choose which services show here and in the logo's switch">Edit services</button></div>`);
     // the last choice gets the keyboard, so Enter repeats it
     (back.querySelector(`[data-s="${saved || 'spotify'}"]`) || back.querySelector('[data-s]')).focus();
     back.querySelector('[data-edit]').onclick = () => { close(); resolve(''); };

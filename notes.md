@@ -1,26 +1,28 @@
-## What's new
+## What's new in 1.0.346
 
-**Navidrome**
-- A 5th music service, in violet: play the music on your own Navidrome (or any Subsonic) server. Search, Discover, albums, artists, starred songs, your playlists, scrobbling, lyrics and downloads of the original files (thanks to **seegerd89**).
+**Plex**
+- A 6th music service, in orange and black: play the music on your own Plex Media Server. Sign in on Plex's own page, then search, Discover, albums, artists, liked and top rated songs, your playlists and downloads (thanks to **zubir2k**).
 
-**Skins**
-- Soranix now comes with skins built in, and new installs start with the **Classic** skin. Also included: Classic Amber, Cherry and Emerald, Bento Classified and Nucleo NLog (main menu > Skins).
-- With a skin on, the logo keeps its service colour (green Spotify, red YouTube Music, orange SoundCloud, cyan Local), the O A I D V letters light up while they're on, and the Now Playing buttons wear the skin's colours (thanks to **seegerd89**).
+**Your music services**
+- At the first start after installing or updating, pick which services you want. Only those show in **Choose your music** and in the logo's switch. Change it any time with **Edit services**, or in Settings > Music service > Services to show.
+- **Local player** is now a full button in **Choose your music**, next to the others.
 
-**New settings**
-- **Resume where you left off:** after a restart, press Play to pick the last song up where it stopped.
-- **Sound output:** pick which speakers or headphones Soranix plays on.
-- **Song popup:** a small note with the cover when a new song starts.
-- **Song on the taskbar button:** the song's name and progress on Soranix's taskbar button.
-- **Music service > Show in the logo's switch:** pick which services the logo's switch shows.
+**Search**
+- **Spotify:** 25 results at a time instead of 10. **More** adds the next 25.
+- **YouTube Music:** the **All** tab shows about twice as many songs.
 
-**Player**
-- The **O** button opens an Options menu: settings, skins, time elapsed / remaining (Ctrl+T), always on top, double size (Ctrl+D), repeat and shuffle.
-- **Crown button** (Spotify only, next to Discord in the library): switch between Spotify Premium and Spotify Free in one click, without signing in again.
-- The logo's switch now runs Navidrome, Spotify, YT Music, SoundCloud, Local.
-- **Choose your music** shows its services two per row, so every name fits.
+**New**
+- **Settings > Startup sound:** play a sound file of your own when Soranix starts (thanks to **jasonkemm**).
+- **Misc menu > Sort by file name** in the playlist (thanks to **guiserrao85**).
+
+**Changed**
+- **Spotify Free:** Discord activity isn't available in this mode, so its button is greyed out. Spotify Premium and the other services still have it.
+- The Spotify Premium setup steps now say to add your account under **User Management**, so Spotify doesn't refuse it with a 403 error (thanks to **jasonkemm**).
 
 **Fixes**
-- Minimize: the player no longer gets stuck after minimizing, and comes back whole.
-- Linux: the player comes back whole after Soranix's own minimize, and stays in place when KDE moves it (thanks to **seegerd89**).
-- Mac: lowering the music while someone talks is confirmed working (thanks to **brandonpierce**).
+- Windows stay where you drop them, also half off the screen or between two monitors.
+- YouTube Music: all of your Liked music, long playlists and the full list of playlists load, not just the first part.
+- Spotify Free: playlists inside folders now show in your library.
+- Skins: button text stays readable with every built-in skin.
+- Downloads: downloading part of a list later no longer cuts its .m3u8 playlist down to that part (thanks to **brandonpierce**).
+- Closing Soranix with the tray icon turned off no longer gives an error (thanks to **guiserrao85**).

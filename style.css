@@ -757,7 +757,7 @@ body.mini-mode .maingrip{display:none}
 .svc-toggle span:hover{color:#fff}
 .svc-foot-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .svc-foot-row .dlg-note{margin:0}
-.svc-foot-row .btn{flex:none;white-space:nowrap}
+.svc-foot-row .btn{flex:none;white-space:nowrap;margin-left:auto}
 /* Now Playing > Video (YouTube Music only) and Comments (YouTube Music / SoundCloud only) */
 #np-video,#np-chat{display:none}
 body.svc-ytm #np-video{display:flex}
