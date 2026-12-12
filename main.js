@@ -2703,15 +2703,19 @@ app.whenReady().then(async () => {
   // Twice a day Soranix asks GitHub whether a newer release exists. If so, the page asks you
   // first; only when you press Install is the new MSI downloaded, checked against the SHA-256
   // fingerprint published with the release, and installed (Soranix closes, updates, restarts).
+  // (Not in a copy a Linux distribution packaged: a file named "package-manager" next to main.js
+  // says that its package manager brings the updates, so Soranix doesn't look for any.)
+  const MANAGED = fs.existsSync(path.join(ROOT, 'package-manager'));
   const UPD = { latest: null, busy: false };
   const say = m => { if (win && !win.isDestroyed()) win.webContents.send('update', m); };
   ipcMain.handle('app-version', () => app.getVersion());
+  ipcMain.handle('update-managed', () => MANAGED);
   ipcMain.on('update-check', () => checkForUpdate(true));
   ipcMain.on('update-install', () => installUpdate());
   // a restarted player page (a switch to YouTube Music / SoundCloud) asks how far the download is
   ipcMain.handle('update-progress', () => UPD.dl || null);
   async function checkForUpdate(manual = false, launch = false) {
-    if (UPD.busy) return;
+    if (UPD.busy || MANAGED) return;
     try {
       const rel = await ghJson(`https://api.github.com/repos/${REPO}/releases/latest`);
       const version = String(rel.tag_name || '').replace(/^v/, '');
@@ -2771,7 +2775,7 @@ app.whenReady().then(async () => {
       say({ state: 'error', message: e.message });
     }
   }
-  if (app.isPackaged) {
+  if (app.isPackaged && !MANAGED) {
     // 8 s after Soranix starts: asked every launch (even after "Later"), once the page is there
     setTimeout(() => {
       if (!win || win.isDestroyed()) return;

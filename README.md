@@ -338,6 +338,8 @@ for a in arm64 x86_64; do swiftc -O -target $a-apple-macos14.4 helpers/voice.swi
 lipo -create voice-arm64 voice-x86_64 -output helpers/voice-mac && rm voice-arm64 voice-x86_64
 ```
 
+**Packaging Soranix for a Linux distribution:** put an empty file named `package-manager` next to `main.js` (in `resources/app`). Soranix then leaves updates to the package manager: it doesn't check GitHub for new versions, and Settings says so.
+
 **Project layout**
 
 | Path | What it is |

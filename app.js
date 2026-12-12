@@ -2417,6 +2417,7 @@ function settingsItems() {
     { label: 'Clear saved playlists and songs (cache)', fn: clearCache },
     '-',
     { label: "What's new in this version", disabled: !APP_VERSION, fn: () => showWhatsNew(true) },
+    UPD_MANAGED ? { label: 'Updates come from the package manager' + (APP_VERSION ? ` (you have ${APP_VERSION})` : ''), disabled: true } :
     { label: 'Check for updates' + (APP_VERSION ? ` (you have ${APP_VERSION})` : ''), disabled: !window.desktop?.checkUpdate, fn: () => { showMsg('CHECKING FOR UPDATES...', 1500); window.desktop.checkUpdate(); } },
   ];
 }
@@ -6971,6 +6972,9 @@ setupOsMedia();
    Soranix checks GitHub for a newer release twice a day and asks before installing it. "Later"
    hides that version for a day; Settings > Check for updates asks right away. */
 let APP_VERSION = '';
+// a Linux distribution's package: its package manager updates Soranix
+let UPD_MANAGED = false;
+window.desktop?.updateManaged?.().then(v => { UPD_MANAGED = !!v; }).catch(() => {});
 /* While an update downloads, the player's display takes turns: 5 seconds of the download's
    progress, 5 seconds of the song, and so on, so it's clear the update is on its way. */
 const UPDL = { on: false, version: '', pct: 0, t0: 0 };

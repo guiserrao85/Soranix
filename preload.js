@@ -104,6 +104,7 @@ contextBridge.exposeInMainWorld('desktop', {
   onUpdate: cb => ipcRenderer.on('update', (_e, m) => cb(m)),
   checkUpdate: () => ipcRenderer.send('update-check'),
   installUpdate: () => ipcRenderer.send('update-install'),
+  updateManaged: () => ipcRenderer.invoke('update-managed'),
   updateProgress: () => ipcRenderer.invoke('update-progress'),
 });
 
