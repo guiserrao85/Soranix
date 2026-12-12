@@ -15,13 +15,13 @@ Skinned, dockable windows, a real playlist editor, MilkDrop-style visuals, synce
 
 ![Soranix in SoundCloud mode: the same windows in orange, with a SoundCloud search open in the library](docs/screenshots/soundcloud.png)
 
-**Plex mode** (orange and black): the music on your own Plex Media Server.
-
-![Soranix in Plex mode: the same windows in gold, with Discover showing album covers from a Plex server, and Now Playing with the cover and synced lyrics](docs/screenshots/plex.png)
-
 **Navidrome mode** (violet): the music on your own Navidrome (or any Subsonic) server.
 
 ![Soranix in Navidrome mode: the same windows in violet, with the starred songs of a Navidrome server in the library, and Now Playing with the cover and synced lyrics](docs/screenshots/navidrome.png)
+
+**Plex mode** (orange and black): the music on your own Plex Media Server.
+
+![Soranix in Plex mode: the same windows in gold, with Discover showing album covers from a Plex server, and Now Playing with the cover and synced lyrics](docs/screenshots/plex.png)
 
 **Classic skins:** load any Winamp `.wsz` skin and every window wears it (here: Winamp5 Classified).
 
@@ -114,9 +114,9 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 
 **SoundCloud needs no setup either:** pick **SoundCloud**; searching, Discover and playing work right away. For your Likes and playlists, use **Sign in to SoundCloud** in the library: SoundCloud's own sign-in page opens in a window, and once you're in, Soranix keeps the login fresh by itself. SoundCloud's bot check sometimes refuses sign-ins from some networks; then use **Sign in with authorized token** instead: open soundcloud.com in Firefox or Chrome, signed in, press F12 and copy the value of the `oauth_token` cookie (Firefox: Storage > Cookies; Chrome: Application > Cookies), then paste it into Soranix. It stays on your PC, is only sent to SoundCloud, and lasts about a day; Log out removes it.
 
-**Plex:** pick **Plex**, then **Sign in with Plex.tv** in the library. Plex's own page opens in your browser, and Soranix finds your server by itself. You need a Plex Media Server with a Music library. If it isn't found, use **Connect with Server URL & Token** instead.
-
 **Navidrome:** pick **Navidrome**, then enter your server's address, your user name and password. Works with any Subsonic / OpenSubsonic server. The password is never saved: Soranix keeps only a login token, encrypted on your PC.
+
+**Plex:** pick **Plex**, then **Sign in with Plex.tv** in the library. Plex's own page opens in your browser, and Soranix finds your server by itself. You need a Plex Media Server with a Music library. If it isn't found, use **Connect with Server URL & Token** instead.
 
 **Last.fm (optional):** **Settings (Ctrl+P) > Last.fm > Connect to Last.fm...** explains the steps: make a free Last.fm API account once, paste its API key and shared secret, then allow Soranix on Last.fm's page in your browser.
 
@@ -216,14 +216,6 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - Right-click a song to like it or add it to one of your SoundCloud playlists; right-click an album, artist or playlist to play, queue or add it without opening it.
 - Songs only on SoundCloud Go+ are marked "(Go+)" and skipped. If SoundCloud asks to check you're human, **Verify SoundCloud** appears in the library.
 
-**Plex (your own server)**
-- Play the music on your own Plex Media Server, with the skin in orange and a half orange, half black logo. Same windows and controls as the other services.
-- Search (songs, albums, artists), Discover (recently added, recently played, most played, top rated and random albums), Top rated songs / albums / artists, and your playlists: create, add, remove, reorder, rename, delete.
-- Rate songs, albums and artists 5 stars, or clear the rating. Plays count on your server.
-- Lyrics: your server's timed lyrics first, then LRCLIB, then the server's plain lyrics.
-- **Download** copies the original file from your server (no yt-dlp or ffmpeg needed).
-- Thanks to **zubir2k**.
-
 **Navidrome (your own server)**
 - Play the music on your own Navidrome (or any Subsonic / OpenSubsonic) server, with the skin in violet. Same windows and controls as the other services.
 - Search (songs, albums, artists), Discover (album lists, random songs), albums, artists, Starred songs / albums / artists, and your playlists: create, add, remove, reorder, rename, public / private, delete.
@@ -231,6 +223,14 @@ Spotify Premium mode needs **Spotify Premium** (Spotify's rule for playback in t
 - Lyrics: your server's timed lyrics first, then LRCLIB, then the server's plain lyrics.
 - **Download** copies the original file from your server, tags and cover included (no yt-dlp or ffmpeg needed).
 - Thanks to **seegerd89**.
+
+**Plex (your own server)**
+- Play the music on your own Plex Media Server, with the skin in orange and a half orange, half black logo. Same windows and controls as the other services.
+- Search (songs, albums, artists), Discover (recently added, recently played, most played, top rated and random albums), Top rated songs / albums / artists, and your playlists: create, add, remove, reorder, rename, delete.
+- Rate songs, albums and artists 5 stars, or clear the rating. Plays count on your server.
+- Lyrics: your server's timed lyrics first, then LRCLIB, then the server's plain lyrics.
+- **Download** copies the original file from your server (no yt-dlp or ffmpeg needed).
+- Thanks to **zubir2k**.
 
 **Artists (YouTube Music and SoundCloud)**
 - Clicking an artist opens the artist window with a Wikipedia bio, details and links (MusicBrainz), looked up by name.
